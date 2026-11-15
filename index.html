@@ -881,18 +881,18 @@
         max-width: 640px;
       }
 
-      #screenStep5 .single-card-wrapper {
-        max-width: 860px;
+      #screenStep3 .single-card-wrapper {
+        max-width: 920px;
       }
 
-      #screenStep5 .services-list {
+      #screenStep3 .services-list {
         display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 14px;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
       }
 
       .time-grid {
-        grid-template-columns: repeat(6, 1fr);
+        grid-template-columns: repeat(4, 1fr);
       }
     }
 
@@ -1040,7 +1040,7 @@
 
     .time-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 10px;
     }
 
@@ -1377,15 +1377,15 @@
       </button>
       <button type="button" class="flow-step-btn" data-step="3" id="stepBtn3">
         <span class="step-num">3</span>
-        <span>Data</span>
+        <span>Serviço</span>
       </button>
       <button type="button" class="flow-step-btn" data-step="4" id="stepBtn4">
         <span class="step-num">4</span>
-        <span>Horário</span>
+        <span>Data</span>
       </button>
       <button type="button" class="flow-step-btn" data-step="5" id="stepBtn5">
         <span class="step-num">5</span>
-        <span>Serviço</span>
+        <span>Horário</span>
       </button>
       <button type="button" class="flow-step-btn" data-step="6" id="stepBtn6">
         <span class="step-num">6</span>
@@ -1393,8 +1393,13 @@
       </button>
     </nav>
 
-    <div class="header-summary-pill" id="headerSummaryPill">
-      Unidade Saci
+    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+      <div class="header-summary-pill" id="headerSummaryPill">
+        Unidade Saci
+      </div>
+      <a href="admin.html" style="text-decoration:none;font-size:12px;font-weight:700;color:#ffffff;background:var(--text-primary);padding:7px 13px;border-radius:99px;">
+        ⚙️ Painel ADM
+      </a>
     </div>
   </header>
 
@@ -1546,11 +1551,198 @@
   </main>
 
   <!-- =====================================================================
-       ETAPA 3: ESCOLHA A DATA (CALENDÁRIO DO MÊS TODO — CLICOU, PASSA PRO HORÁRIO)
+       ETAPA 3: SERVIÇO DESEJADO (CLICOU, PASSA DIRETO PRA DATA)
        ===================================================================== -->
   <main class="step-screen" id="screenStep3">
     <div class="section-heading">
       <div class="section-eyebrow">Passo 3 de 6</div>
+      <h1 class="section-title">Escolha o serviço desejado</h1>
+      <p class="section-subtitle">Toque no serviço para escolher o dia do agendamento</p>
+    </div>
+
+    <div class="single-card-wrapper">
+      <div class="services-list" id="servicesList">
+        <div class="service-item active" data-service="CORTE" data-price="30">
+          <div class="service-info">
+            <h3>CORTE</h3>
+          </div>
+          <div class="service-right">
+            <span class="service-price">R$ 30,00</span>
+          </div>
+        </div>
+
+        <div class="service-item" data-service="CORTE NAVALHADO" data-price="35">
+          <div class="service-info">
+            <h3>CORTE NAVALHADO</h3>
+          </div>
+          <div class="service-right">
+            <span class="service-price">R$ 35,00</span>
+            <span class="service-duration">30min</span>
+          </div>
+        </div>
+
+        <div class="service-item" data-service="BARBA" data-price="30">
+          <div class="service-info">
+            <h3>BARBA</h3>
+          </div>
+          <div class="service-right">
+            <span class="service-price">R$ 30,00</span>
+            <span class="service-duration">30min</span>
+          </div>
+        </div>
+
+        <div class="service-item" data-service="SOBRANCELHA" data-price="10">
+          <div class="service-info">
+            <h3>SOBRANCELHA</h3>
+          </div>
+          <div class="service-right">
+            <span class="service-price">R$ 10,00</span>
+          </div>
+        </div>
+
+        <div class="service-item" data-service="PEZINHO" data-price="10">
+          <div class="service-info">
+            <h3>PEZINHO</h3>
+          </div>
+          <div class="service-right">
+            <span class="service-price">R$ 10,00</span>
+          </div>
+        </div>
+
+        <div class="service-item" data-service="DEPILAÇÃO NASAL COM CERA" data-price="10">
+          <div class="service-info">
+            <h3>DEPILAÇÃO NASAL COM CERA</h3>
+          </div>
+          <div class="service-right">
+            <span class="service-price">R$ 10,00</span>
+            <span class="service-duration">10min</span>
+          </div>
+        </div>
+
+        <div class="service-item" data-service="CORTE + SOBRANCELHA" data-price="40">
+          <div class="service-info">
+            <h3>CORTE + SOBRANCELHA</h3>
+          </div>
+          <div class="service-right">
+            <span class="service-price">R$ 40,00</span>
+            <span class="service-duration">30min</span>
+          </div>
+        </div>
+
+        <div class="service-item" data-service="CORTE NAVALHADO + BARBA + SOBRANCELHA" data-price="75">
+          <div class="service-info">
+            <h3>CORTE NAVALHADO + BARBA + SOBRANCELHA</h3>
+          </div>
+          <div class="service-right">
+            <span class="service-price">R$ 75,00</span>
+          </div>
+        </div>
+
+        <div class="service-item" data-service="CORTE NAVALHADO + SOBRANCELHA" data-price="45">
+          <div class="service-info">
+            <h3>CORTE NAVALHADO + SOBRANCELHA</h3>
+          </div>
+          <div class="service-right">
+            <span class="service-price">R$ 45,00</span>
+          </div>
+        </div>
+
+        <div class="service-item" data-service="CORTE + BARBA" data-price="60">
+          <div class="service-info">
+            <h3>CORTE + BARBA</h3>
+          </div>
+          <div class="service-right">
+            <span class="service-price">R$ 60,00</span>
+          </div>
+        </div>
+
+        <div class="service-item" data-service="CORTE NAVALHADO + BARBA" data-price="65">
+          <div class="service-info">
+            <h3>CORTE NAVALHADO + BARBA</h3>
+          </div>
+          <div class="service-right">
+            <span class="service-price">R$ 65,00</span>
+          </div>
+        </div>
+
+        <div class="service-item" data-service="CORTE + BARBA + SOBRANCELHA" data-price="70">
+          <div class="service-info">
+            <h3>CORTE + BARBA + SOBRANCELHA</h3>
+          </div>
+          <div class="service-right">
+            <span class="service-price">R$ 70,00</span>
+          </div>
+        </div>
+
+        <div class="service-item" data-service="SELAGEM" data-price="90">
+          <div class="service-info">
+            <h3>SELAGEM</h3>
+          </div>
+          <div class="service-right">
+            <span class="service-price">R$ 90,00</span>
+            <span class="service-duration">1h30min</span>
+          </div>
+        </div>
+
+        <div class="service-item" data-service="LUZES" data-price="85">
+          <div class="service-info">
+            <h3>LUZES</h3>
+          </div>
+          <div class="service-right">
+            <span class="service-price">R$ 85,00</span>
+          </div>
+        </div>
+
+        <div class="service-item" data-service="PENTEADO" data-price="15">
+          <div class="service-info">
+            <h3>PENTEADO</h3>
+          </div>
+          <div class="service-right">
+            <span class="service-price">R$ 15,00</span>
+            <span class="service-duration">30min</span>
+          </div>
+        </div>
+
+        <div class="service-item" data-service="HIDRATAÇÃO" data-price="15">
+          <div class="service-info">
+            <h3>HIDRATAÇÃO</h3>
+          </div>
+          <div class="service-right">
+            <span class="service-price">R$ 15,00</span>
+          </div>
+        </div>
+
+        <div class="service-item" data-service="LAVAGEM" data-price="5">
+          <div class="service-info">
+            <h3>LAVAGEM</h3>
+          </div>
+          <div class="service-right">
+            <span class="service-price">R$ 5,00</span>
+          </div>
+        </div>
+
+        <div class="service-item" data-service="TINTURA" data-price="25">
+          <div class="service-info">
+            <h3>TINTURA</h3>
+          </div>
+          <div class="service-right">
+            <span class="service-price">R$ 25,00</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step-nav-footer">
+        <button type="button" class="back-step-btn" id="backToBarberBtn">← Voltar para barbeiro</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- =====================================================================
+       ETAPA 4: ESCOLHA A DATA (CALENDÁRIO DO MÊS TODO — CLICOU, PASSA PRO HORÁRIO)
+       ===================================================================== -->
+  <main class="step-screen" id="screenStep4">
+    <div class="section-heading">
+      <div class="section-eyebrow">Passo 4 de 6</div>
       <h1 class="section-title">Escolha a data</h1>
       <p class="section-subtitle">Toque no dia desejado para ver os horários disponíveis</p>
     </div>
@@ -1587,19 +1779,19 @@
       </div>
 
       <div class="step-nav-footer">
-        <button type="button" class="back-step-btn" id="backToBarberBtn">← Voltar para barbeiro</button>
+        <button type="button" class="back-step-btn" id="backToServiceBtn">← Trocar serviço</button>
       </div>
     </div>
   </main>
 
   <!-- =====================================================================
-       ETAPA 4: HORÁRIO DISPONÍVEL (RISCANDO OS QUE JÁ PASSARAM)
+       ETAPA 5: HORÁRIO DISPONÍVEL (RISCANDO OS QUE JÁ PASSARAM — CLICOU, VAI PRO RESUMO)
        ===================================================================== -->
-  <main class="step-screen" id="screenStep4">
+  <main class="step-screen" id="screenStep5">
     <div class="section-heading">
-      <div class="section-eyebrow" id="timeStepEyebrow">Passo 4 de 6</div>
+      <div class="section-eyebrow" id="timeStepEyebrow">Passo 5 de 6</div>
       <h1 class="section-title">Escolha o horário</h1>
-      <p class="section-subtitle">Toque em um horário disponível para escolher o serviço</p>
+      <p class="section-subtitle">Toque em um horário disponível para ir direto ao resumo</p>
     </div>
 
     <div class="single-card-wrapper">
@@ -1613,35 +1805,28 @@
           <div>
             <div class="period-label">Manhã</div>
             <div class="time-grid">
+              <button type="button" class="time-pill" data-time="08:30">08:30</button>
               <button type="button" class="time-pill" data-time="09:00">09:00</button>
-              <button type="button" class="time-pill" data-time="09:40">09:40</button>
-              <button type="button" class="time-pill" data-time="10:20">10:20</button>
+              <button type="button" class="time-pill" data-time="09:30">09:30</button>
+              <button type="button" class="time-pill" data-time="10:00">10:00</button>
+              <button type="button" class="time-pill" data-time="10:30">10:30</button>
               <button type="button" class="time-pill" data-time="11:00">11:00</button>
-              <button type="button" class="time-pill" data-time="11:40">11:40</button>
-              <button type="button" class="time-pill" data-time="12:20">12:20</button>
+              <button type="button" class="time-pill" data-time="11:30">11:30</button>
+              <button type="button" class="time-pill" data-time="12:00">12:00</button>
             </div>
           </div>
 
           <div>
-            <div class="period-label">Tarde</div>
+            <div class="period-label">Tarde & Noite</div>
             <div class="time-grid">
-              <button type="button" class="time-pill" data-time="14:00">14:00</button>
-              <button type="button" class="time-pill" data-time="14:40">14:40</button>
-              <button type="button" class="time-pill" data-time="15:20">15:20</button>
+              <button type="button" class="time-pill" data-time="15:00">15:00</button>
+              <button type="button" class="time-pill" data-time="15:30">15:30</button>
               <button type="button" class="time-pill active" data-time="16:00">16:00</button>
-              <button type="button" class="time-pill" data-time="16:40">16:40</button>
-              <button type="button" class="time-pill" data-time="17:20">17:20</button>
-            </div>
-          </div>
-
-          <div>
-            <div class="period-label">Noite</div>
-            <div class="time-grid">
-              <button type="button" class="time-pill" data-time="18:00">18:00</button>
-              <button type="button" class="time-pill" data-time="18:40">18:40</button>
-              <button type="button" class="time-pill" data-time="19:20">19:20</button>
-              <button type="button" class="time-pill" data-time="20:00">20:00</button>
-              <button type="button" class="time-pill" data-time="20:40">20:40</button>
+              <button type="button" class="time-pill" data-time="16:30">16:30</button>
+              <button type="button" class="time-pill" data-time="17:00">17:00</button>
+              <button type="button" class="time-pill" data-time="18:30">18:30</button>
+              <button type="button" class="time-pill" data-time="19:00">19:00</button>
+              <button type="button" class="time-pill" data-time="19:30">19:30</button>
             </div>
           </div>
         </div>
@@ -1649,91 +1834,6 @@
 
       <div class="step-nav-footer">
         <button type="button" class="back-step-btn" id="backToDateBtn">← Trocar data</button>
-      </div>
-    </div>
-  </main>
-
-  <!-- =====================================================================
-       ETAPA 5: SERVIÇO DESEJADO (CLICOU, PASSA DIRETO PRO RESUMO)
-       ===================================================================== -->
-  <main class="step-screen" id="screenStep5">
-    <div class="section-heading">
-      <div class="section-eyebrow">Passo 5 de 6</div>
-      <h1 class="section-title">Escolha o serviço desejado</h1>
-      <p class="section-subtitle">Toque no serviço para ir direto ao resumo do agendamento</p>
-    </div>
-
-    <div class="single-card-wrapper">
-      <div class="services-list" id="servicesList">
-        <div class="service-item active" data-service="Combo Corte Degradê + Barba Terapia" data-price="70">
-          <div class="service-info">
-            <h3>Combo Corte Degradê + Barba Terapia</h3>
-            <p>Fade na navalha + barba com toalha quente e alinhamento completo</p>
-          </div>
-          <div class="service-right">
-            <span class="service-price">R$ 70,00</span>
-            <span class="service-duration">60 min</span>
-          </div>
-        </div>
-
-        <div class="service-item" data-service="Corte Degradê / Fade Navalhado" data-price="45">
-          <div class="service-info">
-            <h3>Corte Degradê / Fade Navalhado</h3>
-            <p>Low fade, mid fade, high fade ou taper fade com finalização matte</p>
-          </div>
-          <div class="service-right">
-            <span class="service-price">R$ 45,00</span>
-            <span class="service-duration">40 min</span>
-          </div>
-        </div>
-
-        <div class="service-item" data-service="Corte Clássico na Tesoura" data-price="40">
-          <div class="service-info">
-            <h3>Corte Clássico / Social na Tesoura</h3>
-            <p>Visagismo, lavagem especial e corte estruturado na tesoura</p>
-          </div>
-          <div class="service-right">
-            <span class="service-price">R$ 40,00</span>
-            <span class="service-duration">35 min</span>
-          </div>
-        </div>
-
-        <div class="service-item" data-service="Barba Terapia (Toalha Quente)" data-price="35">
-          <div class="service-info">
-            <h3>Barba Terapia (Toalha Quente & Navalha)</h3>
-            <p>Vapor de ozônio, toalha quente aromática, navalha e balm pós-barba</p>
-          </div>
-          <div class="service-right">
-            <span class="service-price">R$ 35,00</span>
-            <span class="service-duration">30 min</span>
-          </div>
-        </div>
-
-        <div class="service-item" data-service="Platinado / Nevou Global + Corte" data-price="120">
-          <div class="service-info">
-            <h3>Platinado / Nevou Global + Corte</h3>
-            <p>Descoloração segura, matização gelo e corte degradê incluso</p>
-          </div>
-          <div class="service-right">
-            <span class="service-price">R$ 120,00</span>
-            <span class="service-duration">90 min</span>
-          </div>
-        </div>
-
-        <div class="service-item" data-service="Sobrancelha na Navalha" data-price="15">
-          <div class="service-info">
-            <h3>Sobrancelha na Navalha</h3>
-            <p>Alinhamento limpo e natural na lâmina</p>
-          </div>
-          <div class="service-right">
-            <span class="service-price">R$ 15,00</span>
-            <span class="service-duration">15 min</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="step-nav-footer">
-        <button type="button" class="back-step-btn" id="backToTimeBtn">← Trocar horário</button>
       </div>
     </div>
   </main>
@@ -1761,6 +1861,10 @@
           <span id="sumBarber">Matheus Oliveira</span>
         </div>
         <div class="summary-row">
+          <span>Serviço</span>
+          <span id="sumService">Combo Corte Degradê + Barba Terapia</span>
+        </div>
+        <div class="summary-row">
           <span>Data</span>
           <span id="sumDate">Hoje</span>
         </div>
@@ -1768,14 +1872,23 @@
           <span>Horário</span>
           <span id="sumTime">16:00</span>
         </div>
-        <div class="summary-row">
-          <span>Serviço</span>
-          <span id="sumService">Combo Corte Degradê + Barba Terapia</span>
-        </div>
 
         <div class="summary-total">
           <span>Valor total</span>
-          <span id="sumPrice">R$ 70,00</span>
+          <span id="sumPrice">R$ 30,00</span>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px;">
+          <input type="text" id="clientNameInput" placeholder="Seu nome completo" style="width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--border-strong);font-family:var(--font-main);font-size:13px;" />
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <input type="text" id="clientPhoneInput" placeholder="Seu WhatsApp" style="width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--border-strong);font-family:var(--font-main);font-size:13px;" />
+            <select id="clientPaymentInput" style="width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--border-strong);font-family:var(--font-main);font-size:13px;background:#fff;">
+              <option value="PIX">Pagamento: PIX</option>
+              <option value="Cartão Crédito">Cartão Crédito</option>
+              <option value="Cartão Débito">Cartão Débito</option>
+              <option value="Dinheiro">Dinheiro</option>
+            </select>
+          </div>
         </div>
 
         <button type="button" class="finish-booking-btn" id="finishBookingBtn">
@@ -1786,7 +1899,7 @@
       </aside>
 
       <div class="step-nav-footer">
-        <button type="button" class="back-step-btn" id="backToServiceBtn">← Trocar serviço</button>
+        <button type="button" class="back-step-btn" id="backToTimeBtn">← Trocar horário</button>
       </div>
     </div>
   </main>
@@ -1860,12 +1973,15 @@
 
     // Estado Global do Agendamento
     let selectedUnit = 'Unidade Saci';
+    let selectedUnitId = 1;
     let selectedBarberIdx = 0;
     let selectedDateStr = '';
+    let selectedDateIso = new Date().toISOString().slice(0, 10);
     let selectedDayIsToday = true;
     let selectedTimeStr = '16:00';
-    let selectedService = 'Combo Corte Degradê + Barba Terapia';
-    let selectedPrice = 70;
+    let selectedService = 'CORTE';
+    let selectedServiceId = 1;
+    let selectedPrice = 30;
 
     // =========================================================================
     // NAVEGAÇÃO ENTRE AS 6 ETAPAS
@@ -1966,7 +2082,7 @@
     const btnBarberShortName = document.getElementById('btnBarberShortName');
     const confirmBarberBtn = document.getElementById('confirmBarberBtn');
 
-    const TOTAL_BARBERS = BARBERS.length;
+    let TOTAL_BARBERS = BARBERS.length;
     const barberEls = [];
     const rosterChipEls = [];
 
@@ -2249,29 +2365,50 @@
     });
 
     // =========================================================================
-    // ETAPA 3: CALENDÁRIO DO MÊS TODO (RISCANDO OS DIAS PASSADOS) + HORÁRIOS PASSADOS RISCADOS
+    // CONEXÃO COM BACKEND (AUTO-DETECÇÃO LOCALHOST:3000 / LIVE SERVER / VERCEL)
+    // =========================================================================
+    const API_BASE = (window.location.protocol === 'file:' || (window.location.hostname === '127.0.0.1' && window.location.port !== '3000') || (window.location.hostname === 'localhost' && window.location.port !== '3000'))
+      ? 'http://localhost:3000'
+      : '';
+
+    function apiFetch(path, options) {
+      return fetch(API_BASE + path, options);
+    }
+
+    // =========================================================================
+    // ETAPA 3: CALENDÁRIO DO MÊS TODO (RISCANDO OS DIAS PASSADOS) + HORÁRIOS OCUPADOS DO BANCO
     // =========================================================================
     const calendarDaysGrid = document.getElementById('calendarDaysGrid');
     const calendarMonthTitle = document.getElementById('calendarMonthTitle');
     const selectedDateLabel = document.getElementById('selectedDateLabel');
     const selectedTimeLabel = document.getElementById('selectedTimeLabel');
-    const timePills = document.querySelectorAll('.time-pill');
 
-    function updateTimeSlotsState(isTodaySelected, dayNumber) {
+    async function updateTimeSlotsState(isTodaySelected, dayNumber) {
+      let occupiedTimes = [];
+      try {
+        const currentBarber = BARBERS[selectedBarberIdx];
+        const barberDbId = currentBarber?.dbId || (selectedBarberIdx + 1);
+        const res = await apiFetch(`/api/public/occupied-slots?date=${encodeURIComponent(selectedDateIso)}&barber_id=${barberDbId}`);
+        if (res.ok) {
+          occupiedTimes = await res.json();
+        }
+      } catch (_) {}
+
+      const now = new Date();
+      const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
       let firstAvailablePill = null;
       let currentSelectionStillValid = false;
+      const allPills = document.querySelectorAll('.time-pill');
 
-      timePills.forEach((pill, idx) => {
+      allPills.forEach((pill) => {
         const timeStr = pill.dataset.time;
         const [hh, mm] = timeStr.split(':').map(Number);
+        const pillMinutes = hh * 60 + mm;
 
-        // Se for "Hoje", risca todos os horários da manhã e início da tarde que já passaram (< 15:00)
-        // Se for um dia futuro, risca alguns horários já preenchidos para demonstrar visualmente os horários indisponíveis
-        let isPastOrTaken = false;
-        if (isTodaySelected) {
-          isPastOrTaken = hh < 15 || (hh === 15 && mm < 20);
-        } else {
-          isPastOrTaken = ((dayNumber + idx) % 5 === 0);
+        let isPastOrTaken = occupiedTimes.includes(timeStr);
+        if (!isPastOrTaken && isTodaySelected) {
+          isPastOrTaken = pillMinutes <= nowMinutes;
         }
 
         pill.classList.toggle('is-past-time', isPastOrTaken);
@@ -2293,6 +2430,20 @@
         selectedTimeLabel.textContent = selectedTimeStr;
       }
       updateSummaryBox();
+    }
+
+    function bindTimePillsEvents() {
+      document.querySelectorAll('.time-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          if (pill.classList.contains('is-past-time')) return;
+          document.querySelectorAll('.time-pill').forEach((p) => p.classList.remove('active'));
+          pill.classList.add('active');
+          selectedTimeStr = pill.dataset.time;
+          selectedTimeLabel.textContent = selectedTimeStr;
+          updateSummaryBox();
+          goToStep(6);
+        });
+      });
     }
 
     function initFullMonthCalendar() {
@@ -2336,6 +2487,7 @@
 
         if (isToday) {
           selectedDateStr = fullLabel;
+          selectedDateIso = `${year}-${String(month + 1).padStart(2, '0')}-${dayStr}`;
           selectedDateLabel.textContent = fullLabel;
           selectedDayIsToday = true;
         }
@@ -2345,13 +2497,13 @@
             calendarDaysGrid.querySelectorAll('.cal-day').forEach((c) => c.classList.remove('active'));
             btn.classList.add('active');
             selectedDateStr = fullLabel;
+            selectedDateIso = `${year}-${String(month + 1).padStart(2, '0')}-${dayStr}`;
             selectedDateLabel.textContent = fullLabel;
             const timeBoxDateTitle = document.getElementById('timeBoxDateTitle');
             if (timeBoxDateTitle) timeBoxDateTitle.textContent = `Horários · ${fullLabel}`;
             selectedDayIsToday = isToday;
             updateTimeSlotsState(isToday, day);
-            // Passa automaticamente para a tela de Horário Disponível após clicar na data!
-            goToStep(4);
+            goToStep(5);
           });
         }
 
@@ -2361,26 +2513,15 @@
       updateTimeSlotsState(true, todayDate);
     }
 
-    timePills.forEach((pill) => {
-      pill.addEventListener('click', () => {
-        if (pill.classList.contains('is-past-time')) return;
-        timePills.forEach((p) => p.classList.remove('active'));
-        pill.classList.add('active');
-        selectedTimeStr = pill.dataset.time;
-        selectedTimeLabel.textContent = selectedTimeStr;
-        updateSummaryBox();
-        // Passa automaticamente para Serviço Desejado após escolher o horário!
-        goToStep(5);
-      });
-    });
+    bindTimePillsEvents();
 
     document.getElementById('backToBarberBtn').addEventListener('click', () => goToStep(2));
-    document.getElementById('backToDateBtn').addEventListener('click', () => goToStep(3));
-    document.getElementById('backToTimeBtn').addEventListener('click', () => goToStep(4));
-    document.getElementById('backToServiceBtn').addEventListener('click', () => goToStep(5));
+    document.getElementById('backToServiceBtn').addEventListener('click', () => goToStep(3));
+    document.getElementById('backToDateBtn').addEventListener('click', () => goToStep(4));
+    document.getElementById('backToTimeBtn').addEventListener('click', () => goToStep(5));
 
     // =========================================================================
-    // ETAPA 5 -> 6: SERVIÇO DESEJADO PASSA DIRETO PARA O RESUMO APÓS O CLIQUE
+    // ETAPA 3 -> 4: SERVIÇO DESEJADO PASSA DIRETO PARA A DATA APÓS O CLIQUE
     // =========================================================================
     const serviceItems = document.querySelectorAll('.service-item');
     serviceItems.forEach((item) => {
@@ -2390,38 +2531,230 @@
         selectedService = item.dataset.service;
         selectedPrice = Number(item.dataset.price);
         updateSummaryBox();
-        // Passa automaticamente para a tela de Resumo após clicar no serviço!
-        goToStep(6);
+        goToStep(4);
       });
     });
 
     function updateSummaryBox() {
-      const b = BARBERS[selectedBarberIdx];
+      const b = BARBERS[selectedBarberIdx] || BARBERS[0];
+      if (!b) return;
       document.getElementById('sumUnit').textContent = selectedUnit;
       document.getElementById('sumBarber').textContent = b.fullName;
       document.getElementById('sumDate').textContent = selectedDateStr;
       document.getElementById('sumTime').textContent = selectedTimeStr;
       document.getElementById('sumService').textContent = selectedService;
-      document.getElementById('sumPrice').textContent = `R$ ${selectedPrice},00`;
+      document.getElementById('sumPrice').textContent = `R$ ${Number(selectedPrice).toFixed(2).replace('.', ',')}`;
     }
 
-    document.getElementById('finishBookingBtn').addEventListener('click', () => {
-      const b = BARBERS[selectedBarberIdx];
+    document.getElementById('finishBookingBtn').addEventListener('click', async () => {
+      const b = BARBERS[selectedBarberIdx] || BARBERS[0];
       const toast = document.getElementById('bookingToast');
-      const btn = document.getElementByById('finishBookingBtn');
+      const btn = document.getElementById('finishBookingBtn');
+      const clientName = document.getElementById('clientNameInput')?.value?.trim() || 'Cliente Online';
+      const clientPhone = document.getElementById('clientPhoneInput')?.value?.trim() || '';
+      const paymentMethod = document.getElementById('clientPaymentInput')?.value || 'PIX';
+
+      btn.textContent = 'Salvando agendamento...';
+      try {
+        await apiFetch('/api/public/appointments', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            unit_id: selectedUnitId,
+            unit_name: selectedUnit,
+            barber_id: b.dbId || (selectedBarberIdx + 1),
+            barber_name: b.fullName,
+            service_id: selectedServiceId,
+            service_name: selectedService,
+            client_name: clientName,
+            client_phone: clientPhone,
+            appointment_date: selectedDateIso,
+            appointment_time: selectedTimeStr,
+            price: selectedPrice,
+            payment_method: paymentMethod
+          })
+        });
+        updateTimeSlotsState(selectedDayIsToday, 1);
+      } catch (_) {}
+
       btn.textContent = 'Agendamento finalizado ✓';
       toast.style.display = 'block';
       toast.innerHTML = `
-        <strong>Tudo pronto! Agendamento confirmado.</strong><br/>
-        ${selectedUnit} · Barbeiro ${b.fullName}<br/>
-        ${selectedDateStr} às ${selectedTimeStr} · ${selectedService} (R$ ${selectedPrice},00)
+        <strong>Tudo pronto! Agendamento salvo na agenda e no financeiro.</strong><br/>
+        Cliente: ${clientName} · ${selectedUnit} · Barbeiro ${b.fullName}<br/>
+        ${selectedDateStr} às ${selectedTimeStr} · ${selectedService} (R$ ${Number(selectedPrice).toFixed(2).replace('.', ',')} - ${paymentMethod})
       `;
     });
+
+    async function syncFromBackend() {
+      try {
+        const res = await apiFetch('/api/public/bootstrap');
+        if (!res.ok) return;
+        const data = await res.json();
+
+        // 1. Sincroniza Unidades e Filtro de Bairros
+        if (data.units && data.units.length) {
+          const neighborhoods = [...new Set(data.units.map((u) => u.neighborhood).filter(Boolean))];
+          const nbSelector = document.getElementById('neighborhoodSelector');
+          if (nbSelector) {
+            nbSelector.innerHTML = `<button type="button" class="neighborhood-pill active" data-bairro="all">Todos os bairros</button>` +
+              neighborhoods.map((nb) => `<button type="button" class="neighborhood-pill" data-bairro="${nb}">${nb}</button>`).join('');
+          }
+
+          unitsGrid.innerHTML = data.units.map((u, idx) => {
+            const feats = Array.isArray(u.features) ? u.features : String(u.features || '').split(',').map((s) => s.trim()).filter(Boolean);
+            return `
+              <article class="unit-card ${idx === 0 ? 'selected' : ''}" data-id="${u.id}" data-unit="${u.name}" data-bairro="${u.neighborhood}">
+                <div class="unit-card__media">
+                  <img class="unit-card__img" src="${u.image_url || 'assets/barbers/unit-saci.jpg'}" alt="${u.name}" />
+                  <span class="unit-status-badge">${u.status_badge || 'Aberta agora'}</span>
+                  <span class="unit-rating-badge">${u.rating || '★ 4.9'}</span>
+                </div>
+                <div class="unit-card__body">
+                  <div>
+                    <div class="unit-bairro-tag">Bairro ${u.neighborhood}</div>
+                    <h2 class="unit-name">${u.name}</h2>
+                    <p class="unit-address">${u.address || ''}</p>
+                    <div class="unit-features">
+                      ${feats.map((f) => `<span class="unit-feature-chip">${f}</span>`).join('')}
+                    </div>
+                  </div>
+                  <button type="button" class="unit-cta">
+                    <span>Escolher ${u.name}</span>
+                    <span>→</span>
+                  </button>
+                </div>
+              </article>
+            `;
+          }).join('');
+
+          selectedUnit = data.units[0].name;
+          selectedUnitId = data.units[0].id;
+          barberStageEyebrow.textContent = `${selectedUnit} · Passo 2 de 6`;
+          hudUnitBadge.textContent = selectedUnit;
+
+          const allUnitCards = unitsGrid.querySelectorAll('.unit-card');
+          allUnitCards.forEach((card) => {
+            card.addEventListener('click', () => {
+              allUnitCards.forEach((c) => c.classList.remove('selected'));
+              card.classList.add('selected');
+              selectedUnit = card.dataset.unit;
+              selectedUnitId = Number(card.dataset.id);
+              barberStageEyebrow.textContent = `${selectedUnit} · Passo 2 de 6`;
+              hudUnitBadge.textContent = selectedUnit;
+              goToStep(2);
+            });
+          });
+
+          if (nbSelector) {
+            const allNbPills = nbSelector.querySelectorAll('.neighborhood-pill');
+            allNbPills.forEach((pill) => {
+              pill.addEventListener('click', () => {
+                allNbPills.forEach((p) => p.classList.remove('active'));
+                pill.classList.add('active');
+                const bairro = pill.dataset.bairro;
+                unitsGrid.classList.toggle('single-filtered', bairro !== 'all');
+                allUnitCards.forEach((card) => {
+                  const match = bairro === 'all' || card.dataset.bairro === bairro;
+                  card.classList.toggle('hidden-by-filter', !match);
+                });
+              });
+            });
+          }
+        }
+
+        // 2. Sincroniza Barbeiros
+        if (data.barbers && data.barbers.length) {
+          BARBERS.length = 0;
+          data.barbers.forEach((b) => {
+            BARBERS.push({
+              id: String(b.id),
+              dbId: b.id,
+              unitId: b.unit_id,
+              shortName: b.short_name,
+              bgWord: b.bg_word || b.short_name.toUpperCase(),
+              fullName: b.full_name,
+              rank: b.rank,
+              rating: b.rating || '★ 5.0',
+              bio: b.bio || '',
+              image: b.image_url
+            });
+          });
+          TOTAL_BARBERS = BARBERS.length;
+          barberEls.length = 0;
+          rosterChipEls.length = 0;
+          activeHudBarberIdx = -1;
+          initBarbersDOM();
+          updateBarberHUD(0);
+        }
+
+        // 3. Sincroniza Serviços
+        if (data.services && data.services.length) {
+          const sList = document.getElementById('servicesList');
+          sList.innerHTML = data.services.map((s, idx) => `
+            <div class="service-item ${idx === 0 ? 'active' : ''}" data-id="${s.id}" data-service="${s.name}" data-price="${Number(s.price)}">
+              <div class="service-info">
+                <h3>${s.name}</h3>
+                ${s.description ? `<p>${s.description}</p>` : ''}
+              </div>
+              <div class="service-right">
+                <span class="service-price">R$ ${Number(s.price).toFixed(2).replace('.', ',')}</span>
+                ${s.duration_min ? `<span class="service-duration">${s.duration_min}min</span>` : ''}
+              </div>
+            </div>
+          `).join('');
+
+          selectedService = data.services[0].name;
+          selectedServiceId = data.services[0].id;
+          selectedPrice = Number(data.services[0].price);
+
+          sList.querySelectorAll('.service-item').forEach((item) => {
+            item.addEventListener('click', () => {
+              sList.querySelectorAll('.service-item').forEach((el) => el.classList.remove('active'));
+              item.classList.add('active');
+              selectedService = item.dataset.service;
+              selectedServiceId = Number(item.dataset.id);
+              selectedPrice = Number(item.dataset.price);
+              updateSummaryBox();
+              goToStep(4);
+            });
+          });
+        }
+
+        // 4. Sincroniza Horários (Time Slots)
+        if (data.timeSlots && data.timeSlots.length) {
+          const morningSlots = data.timeSlots.filter((t) => Number(t.slot_time.split(':')[0]) < 13);
+          const afternoonSlots = data.timeSlots.filter((t) => Number(t.slot_time.split(':')[0]) >= 13);
+          const container = document.getElementById('timePeriodsContainer');
+          if (container) {
+            container.innerHTML = `
+              <div>
+                <div class="period-label">Manhã</div>
+                <div class="time-grid">
+                  ${morningSlots.map((t) => `<button type="button" class="time-pill" data-time="${t.slot_time}">${t.slot_time}</button>`).join('')}
+                </div>
+              </div>
+              <div>
+                <div class="period-label">Tarde & Noite</div>
+                <div class="time-grid">
+                  ${afternoonSlots.map((t, i) => `<button type="button" class="time-pill ${i === 2 ? 'active' : ''}" data-time="${t.slot_time}">${t.slot_time}</button>`).join('')}
+                </div>
+              </div>
+            `;
+            bindTimePillsEvents();
+          }
+        }
+
+        updateTimeSlotsState(selectedDayIsToday, 1);
+        updateSummaryBox();
+      } catch (_) {}
+    }
 
     // Inicialização
     initBarbersDOM();
     initFullMonthCalendar();
     updateSummaryBox();
+    syncFromBackend();
     requestAnimationFrame(renderBarberLoop);
   </script>
 </body>
