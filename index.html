@@ -3,8 +3,11 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Studio Barbearia — Agendamento Online</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Agendamento Online</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#16794b" />
+  <link rel="apple-touch-icon" href="/assets/icons/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -35,11 +38,14 @@
     body {
       width: 100%;
       min-height: 100vh;
+      min-height: 100dvh;
       background-color: var(--bg-page);
       color: var(--text-primary);
       font-family: var(--font-main);
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
     }
 
     /* Header Responsivo e Compacto */
@@ -1354,6 +1360,55 @@
       .step-nav-footer .confirm-fighter-btn {
         width: 100%;
         text-align: center;
+        min-height: 44px;
+      }
+
+      /* Mobile-first: evita zoom automático no iOS (font-size >= 16px) e garante área de toque >= 44px */
+      input,
+      select,
+      textarea {
+        font-size: 16px !important;
+        min-height: 44px;
+      }
+
+      .flow-step-btn {
+        min-height: 40px;
+        flex: 0 0 auto;
+        padding: 8px 12px;
+      }
+
+      .neighborhood-pill,
+      .unit-cta,
+      .confirm-fighter-btn,
+      .time-pill,
+      .cal-day,
+      .finish-booking-btn,
+      .selector-arrow {
+        min-height: 44px;
+      }
+
+      .selector-arrow {
+        width: 44px;
+        height: 44px;
+      }
+
+      #clientCalPrevBtn,
+      #clientCalNextBtn {
+        width: 44px !important;
+        height: 44px !important;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .time-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+
+      .calendar-legend {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
       }
     }
   </style>
@@ -1362,8 +1417,9 @@
 <body>
   <!-- TOPO COM ETAPAS INTERATIVAS -->
   <header class="barber-header">
-    <div class="brand-logo">
-      Studio<span>Barbearia</span>
+    <div class="brand-logo" style="display:flex;align-items:center;gap:10px;">
+      <img id="publicBrandLogo" src="" alt="Logo" style="width:34px;height:34px;border-radius:8px;object-fit:cover;display:none;" />
+      <div id="publicBrandTitle">Agendamento<span>Online</span></div>
     </div>
 
     <nav class="flow-steps">
@@ -1395,8 +1451,11 @@
 
     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
       <div class="header-summary-pill" id="headerSummaryPill">
-        Unidade Saci
+        Agendamento
       </div>
+      <button type="button" id="installPublicPwaBtn" style="display:none;font-family:var(--font-main);font-size:12px;font-weight:700;color:var(--text-primary);background:var(--bg-card);border:1px solid var(--border-strong);padding:7px 12px;border-radius:99px;cursor:pointer;">
+        📲 Instalar App
+      </button>
       <a href="admin.html" style="text-decoration:none;font-size:12px;font-weight:700;color:#ffffff;background:var(--text-primary);padding:7px 13px;border-radius:99px;">
         ⚙️ Painel ADM
       </a>
@@ -1408,11 +1467,9 @@
        ===================================================================== -->
   <main class="step-screen active-screen" id="screenStep1">
     <div class="section-heading">
-      <!-- Seletor de Bairro ACIMA de Passo 1 de 4 -->
+      <!-- Seletor de Bairro ACIMA de Passo 1 de 6 -->
       <div class="neighborhood-selector" id="neighborhoodSelector">
-        <button type="button" class="neighborhood-pill active" data-bairro="all">Todos os bairros</button>
-        <button type="button" class="neighborhood-pill" data-bairro="Saci">Saci</button>
-        <button type="button" class="neighborhood-pill" data-bairro="Promorar">Promorar</button>
+        <button type="button" class="neighborhood-pill active" data-bairro="all">Carregando bairros...</button>
       </div>
 
       <div class="section-eyebrow">Passo 1 de 6</div>
@@ -1421,63 +1478,9 @@
     </div>
 
     <div class="units-grid" id="unitsGrid">
-      <!-- Unidade 1: SACI -->
-      <article class="unit-card selected" data-unit="Unidade Saci" data-bairro="Saci">
-        <div class="unit-card__media">
-          <img class="unit-card__img" src="assets/barbers/unit-saci.jpg" alt="Interior da Unidade Saci" />
-          <span class="unit-status-badge">Aberta agora</span>
-          <span class="unit-rating-badge">★ 4.9</span>
-        </div>
-
-        <div class="unit-card__body">
-          <div>
-            <div class="unit-bairro-tag">Bairro Saci</div>
-            <h2 class="unit-name">Unidade Saci</h2>
-            <p class="unit-address">
-              Av. Principal do Saci · Cafeteria espresso, ambiente climatizado e estacionamento próprio.
-            </p>
-            <div class="unit-features">
-              <span class="unit-feature-chip">Café Espresso</span>
-              <span class="unit-feature-chip">Ar-condicionado</span>
-              <span class="unit-feature-chip">6 Barbeiros</span>
-            </div>
-          </div>
-
-          <button type="button" class="unit-cta">
-            <span>Escolher Unidade Saci</span>
-            <span>→</span>
-          </button>
-        </div>
-      </article>
-
-      <!-- Unidade 2: PROMORAR -->
-      <article class="unit-card" data-unit="Unidade Promorar" data-bairro="Promorar">
-        <div class="unit-card__media">
-          <img class="unit-card__img" src="assets/barbers/unit-promorar.jpg" alt="Interior da Unidade Promorar" />
-          <span class="unit-status-badge">Aberta agora</span>
-          <span class="unit-rating-badge">★ 5.0</span>
-        </div>
-
-        <div class="unit-card__body">
-          <div>
-            <div class="unit-bairro-tag">Bairro Promorar</div>
-            <h2 class="unit-name">Unidade Promorar</h2>
-            <p class="unit-address">
-              Av. Principal do Promorar · Lounge em couro e madeira, barba terapia com toalha quente e bar.
-            </p>
-            <div class="unit-features">
-              <span class="unit-feature-chip">Lounge VIP</span>
-              <span class="unit-feature-chip">Toalha Quente</span>
-              <span class="unit-feature-chip">6 Barbeiros</span>
-            </div>
-          </div>
-
-          <button type="button" class="unit-cta">
-            <span>Escolher Unidade Promorar</span>
-            <span>→</span>
-          </button>
-        </div>
-      </article>
+      <div style="grid-column: 1 / -1; text-align: center; padding: 36px 20px; color: var(--text-secondary); font-weight: 600;">
+        Carregando unidades da barbearia...
+      </div>
     </div>
   </main>
 
@@ -1562,172 +1565,8 @@
 
     <div class="single-card-wrapper">
       <div class="services-list" id="servicesList">
-        <div class="service-item active" data-service="CORTE" data-price="30">
-          <div class="service-info">
-            <h3>CORTE</h3>
-          </div>
-          <div class="service-right">
-            <span class="service-price">R$ 30,00</span>
-          </div>
-        </div>
-
-        <div class="service-item" data-service="CORTE NAVALHADO" data-price="35">
-          <div class="service-info">
-            <h3>CORTE NAVALHADO</h3>
-          </div>
-          <div class="service-right">
-            <span class="service-price">R$ 35,00</span>
-            <span class="service-duration">30min</span>
-          </div>
-        </div>
-
-        <div class="service-item" data-service="BARBA" data-price="30">
-          <div class="service-info">
-            <h3>BARBA</h3>
-          </div>
-          <div class="service-right">
-            <span class="service-price">R$ 30,00</span>
-            <span class="service-duration">30min</span>
-          </div>
-        </div>
-
-        <div class="service-item" data-service="SOBRANCELHA" data-price="10">
-          <div class="service-info">
-            <h3>SOBRANCELHA</h3>
-          </div>
-          <div class="service-right">
-            <span class="service-price">R$ 10,00</span>
-          </div>
-        </div>
-
-        <div class="service-item" data-service="PEZINHO" data-price="10">
-          <div class="service-info">
-            <h3>PEZINHO</h3>
-          </div>
-          <div class="service-right">
-            <span class="service-price">R$ 10,00</span>
-          </div>
-        </div>
-
-        <div class="service-item" data-service="DEPILAÇÃO NASAL COM CERA" data-price="10">
-          <div class="service-info">
-            <h3>DEPILAÇÃO NASAL COM CERA</h3>
-          </div>
-          <div class="service-right">
-            <span class="service-price">R$ 10,00</span>
-            <span class="service-duration">10min</span>
-          </div>
-        </div>
-
-        <div class="service-item" data-service="CORTE + SOBRANCELHA" data-price="40">
-          <div class="service-info">
-            <h3>CORTE + SOBRANCELHA</h3>
-          </div>
-          <div class="service-right">
-            <span class="service-price">R$ 40,00</span>
-            <span class="service-duration">30min</span>
-          </div>
-        </div>
-
-        <div class="service-item" data-service="CORTE NAVALHADO + BARBA + SOBRANCELHA" data-price="75">
-          <div class="service-info">
-            <h3>CORTE NAVALHADO + BARBA + SOBRANCELHA</h3>
-          </div>
-          <div class="service-right">
-            <span class="service-price">R$ 75,00</span>
-          </div>
-        </div>
-
-        <div class="service-item" data-service="CORTE NAVALHADO + SOBRANCELHA" data-price="45">
-          <div class="service-info">
-            <h3>CORTE NAVALHADO + SOBRANCELHA</h3>
-          </div>
-          <div class="service-right">
-            <span class="service-price">R$ 45,00</span>
-          </div>
-        </div>
-
-        <div class="service-item" data-service="CORTE + BARBA" data-price="60">
-          <div class="service-info">
-            <h3>CORTE + BARBA</h3>
-          </div>
-          <div class="service-right">
-            <span class="service-price">R$ 60,00</span>
-          </div>
-        </div>
-
-        <div class="service-item" data-service="CORTE NAVALHADO + BARBA" data-price="65">
-          <div class="service-info">
-            <h3>CORTE NAVALHADO + BARBA</h3>
-          </div>
-          <div class="service-right">
-            <span class="service-price">R$ 65,00</span>
-          </div>
-        </div>
-
-        <div class="service-item" data-service="CORTE + BARBA + SOBRANCELHA" data-price="70">
-          <div class="service-info">
-            <h3>CORTE + BARBA + SOBRANCELHA</h3>
-          </div>
-          <div class="service-right">
-            <span class="service-price">R$ 70,00</span>
-          </div>
-        </div>
-
-        <div class="service-item" data-service="SELAGEM" data-price="90">
-          <div class="service-info">
-            <h3>SELAGEM</h3>
-          </div>
-          <div class="service-right">
-            <span class="service-price">R$ 90,00</span>
-            <span class="service-duration">1h30min</span>
-          </div>
-        </div>
-
-        <div class="service-item" data-service="LUZES" data-price="85">
-          <div class="service-info">
-            <h3>LUZES</h3>
-          </div>
-          <div class="service-right">
-            <span class="service-price">R$ 85,00</span>
-          </div>
-        </div>
-
-        <div class="service-item" data-service="PENTEADO" data-price="15">
-          <div class="service-info">
-            <h3>PENTEADO</h3>
-          </div>
-          <div class="service-right">
-            <span class="service-price">R$ 15,00</span>
-            <span class="service-duration">30min</span>
-          </div>
-        </div>
-
-        <div class="service-item" data-service="HIDRATAÇÃO" data-price="15">
-          <div class="service-info">
-            <h3>HIDRATAÇÃO</h3>
-          </div>
-          <div class="service-right">
-            <span class="service-price">R$ 15,00</span>
-          </div>
-        </div>
-
-        <div class="service-item" data-service="LAVAGEM" data-price="5">
-          <div class="service-info">
-            <h3>LAVAGEM</h3>
-          </div>
-          <div class="service-right">
-            <span class="service-price">R$ 5,00</span>
-          </div>
-        </div>
-
-        <div class="service-item" data-service="TINTURA" data-price="25">
-          <div class="service-info">
-            <h3>TINTURA</h3>
-          </div>
-          <div class="service-right">
-            <span class="service-price">R$ 25,00</span>
-          </div>
+        <div style="text-align: center; padding: 32px 16px; color: var(--text-secondary); font-weight: 600;">
+          Carregando catálogo de serviços...
         </div>
       </div>
 
@@ -1749,8 +1588,12 @@
 
     <div class="single-card-wrapper">
       <div class="schedule-box">
-        <div class="schedule-box__title">
-          <span id="calendarMonthTitle">Novembro 2026</span>
+        <div class="schedule-box__title" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button type="button" id="clientCalPrevBtn" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--border-strong);background:#fff;cursor:pointer;font-weight:800;">◀</button>
+            <span id="calendarMonthTitle">Carregando...</span>
+            <button type="button" id="clientCalNextBtn" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--border-strong);background:#fff;cursor:pointer;font-weight:800;">▶</button>
+          </div>
           <span style="font-size: 12.5px; font-weight: 600; color: var(--text-secondary);" id="selectedDateLabel"></span>
         </div>
 
@@ -1802,32 +1645,8 @@
         </div>
 
         <div class="time-periods" id="timePeriodsContainer">
-          <div>
-            <div class="period-label">Manhã</div>
-            <div class="time-grid">
-              <button type="button" class="time-pill" data-time="08:30">08:30</button>
-              <button type="button" class="time-pill" data-time="09:00">09:00</button>
-              <button type="button" class="time-pill" data-time="09:30">09:30</button>
-              <button type="button" class="time-pill" data-time="10:00">10:00</button>
-              <button type="button" class="time-pill" data-time="10:30">10:30</button>
-              <button type="button" class="time-pill" data-time="11:00">11:00</button>
-              <button type="button" class="time-pill" data-time="11:30">11:30</button>
-              <button type="button" class="time-pill" data-time="12:00">12:00</button>
-            </div>
-          </div>
-
-          <div>
-            <div class="period-label">Tarde & Noite</div>
-            <div class="time-grid">
-              <button type="button" class="time-pill" data-time="15:00">15:00</button>
-              <button type="button" class="time-pill" data-time="15:30">15:30</button>
-              <button type="button" class="time-pill active" data-time="16:00">16:00</button>
-              <button type="button" class="time-pill" data-time="16:30">16:30</button>
-              <button type="button" class="time-pill" data-time="17:00">17:00</button>
-              <button type="button" class="time-pill" data-time="18:30">18:30</button>
-              <button type="button" class="time-pill" data-time="19:00">19:00</button>
-              <button type="button" class="time-pill" data-time="19:30">19:30</button>
-            </div>
+          <div style="text-align: center; padding: 24px 12px; color: var(--text-secondary); font-weight: 600;">
+            Carregando horários disponíveis...
           </div>
         </div>
       </div>
@@ -1879,10 +1698,10 @@
         </div>
 
         <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px;">
-          <input type="text" id="clientNameInput" placeholder="Seu nome completo" style="width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--border-strong);font-family:var(--font-main);font-size:13px;" />
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <input type="text" id="clientPhoneInput" placeholder="Seu WhatsApp" style="width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--border-strong);font-family:var(--font-main);font-size:13px;" />
-            <select id="clientPaymentInput" style="width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--border-strong);font-family:var(--font-main);font-size:13px;background:#fff;">
+          <input type="text" id="clientNameInput" placeholder="Seu nome completo" style="width:100%;padding:12px 13px;border-radius:11px;border:1px solid var(--border-strong);font-family:var(--font-main);font-size:16px;min-height:44px;" />
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px;">
+            <input type="tel" id="clientPhoneInput" placeholder="Seu WhatsApp" style="width:100%;padding:12px 13px;border-radius:11px;border:1px solid var(--border-strong);font-family:var(--font-main);font-size:16px;min-height:44px;" />
+            <select id="clientPaymentInput" style="width:100%;padding:12px 13px;border-radius:11px;border:1px solid var(--border-strong);font-family:var(--font-main);font-size:16px;background:#fff;min-height:44px;">
               <option value="PIX">Pagamento: PIX</option>
               <option value="Cartão Crédito">Cartão Crédito</option>
               <option value="Cartão Débito">Cartão Débito</option>
@@ -1906,82 +1725,50 @@
 
   <script>
     // =========================================================================
-    // DADOS DOS BARBEIROS (Fotos da cintura pra cima sem fundo, sem porcentagens)
+    // DADOS DOS BARBEIROS (CARREGADOS 100% DA API / NEON DB)
     // =========================================================================
-    const BARBERS = [
-      {
-        id: 'matheus',
-        shortName: 'Matheus',
-        bgWord: 'MATHEUS',
-        fullName: 'Matheus Oliveira',
-        rank: 'Especialista em Degradê',
-        rating: '★ 4.9',
-        bio: 'Especialista em degradê navalhado, cortes modernos e acabamento preciso na lâmina.',
-        image: 'assets/barbers/barber-1.png'
-      },
-      {
-        id: 'lucas',
-        shortName: 'Lucas',
-        bgWord: 'LUCAS',
-        fullName: 'Lucas Santos',
-        rank: 'Afro & Taper Fade',
-        rating: '★ 5.0',
-        bio: 'Referência em cortes afro, taper fade americano, nudred e alinhamento de contorno.',
-        image: 'assets/barbers/barber-2.png'
-      },
-      {
-        id: 'henrique',
-        shortName: 'Henrique',
-        bgWord: 'HENRIQUE',
-        fullName: 'Henrique Costa',
-        rank: 'Barba Terapia & Tesoura',
-        rating: '★ 5.0',
-        bio: 'Mestre em barba terapia com toalha quente, cortes clássicos na tesoura e visagismo.',
-        image: 'assets/barbers/barber-3.png'
-      },
-      {
-        id: 'kaio',
-        shortName: 'Kaio',
-        bgWord: 'KAIO',
-        fullName: 'Kaio Mendes',
-        rank: 'Platinado & Fade',
-        rating: '★ 4.9',
-        bio: 'Especialista em platinado global, crop texturizado, mid fade e pigmentação natural.',
-        image: 'assets/barbers/barber-4.png'
-      },
-      {
-        id: 'rafael',
-        shortName: 'Rafael',
-        bgWord: 'RAFAEL',
-        fullName: 'Rafael Almeida',
-        rank: 'Corte Social & Tesoura',
-        rating: '★ 4.9',
-        bio: 'Especialista em cabelos médios, degradê suave, modelagem de barba e cortes executivos.',
-        image: 'assets/barbers/barber-5.png'
-      },
-      {
-        id: 'gabriel',
-        shortName: 'Gabriel',
-        bgWord: 'GABRIEL',
-        fullName: 'Gabriel Rocha',
-        rank: 'Navalha & Low Fade',
-        rating: '★ 5.0',
-        bio: 'Precisão na navalha, low drop fade, sobrancelha alinhada e acabamento natural.',
-        image: 'assets/barbers/barber-6.png'
-      }
-    ];
+    let ALL_BARBERS = [];
+    const BARBERS = [];
+
+    function getFortalezaNowParts() {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Fortaleza',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      }).formatToParts(new Date());
+      const map = {};
+      parts.forEach((p) => { map[p.type] = p.value; });
+      const year = Number(map.year);
+      const month = Number(map.month) - 1;
+      const day = Number(map.day);
+      const hour = Number(map.hour === '24' ? 0 : map.hour);
+      const minute = Number(map.minute);
+      return {
+        year,
+        month,
+        day,
+        iso: `${map.year}-${map.month}-${map.day}`,
+        minutesNow: hour * 60 + minute
+      };
+    }
 
     // Estado Global do Agendamento
-    let selectedUnit = 'Unidade Saci';
-    let selectedUnitId = 1;
+    let selectedUnit = '';
+    let selectedUnitId = null;
     let selectedBarberIdx = 0;
     let selectedDateStr = '';
-    let selectedDateIso = new Date().toISOString().slice(0, 10);
+    let selectedDateIso = getFortalezaNowParts().iso;
     let selectedDayIsToday = true;
-    let selectedTimeStr = '16:00';
-    let selectedService = 'CORTE';
-    let selectedServiceId = 1;
-    let selectedPrice = 30;
+    let selectedTimeStr = '';
+    let selectedService = '';
+    let selectedServiceId = null;
+    let selectedPrice = 0;
+    let selectedServiceDuration = 30;
+    let shopSettings = { name: '', whatsapp: '', logo_url: '', accent_color: '#16794b' };
 
     // =========================================================================
     // NAVEGAÇÃO ENTRE AS 6 ETAPAS
@@ -2014,11 +1801,16 @@
       });
 
       const currentBarber = BARBERS[selectedBarberIdx];
-      headerSummaryPill.textContent = `${selectedUnit} · ${currentBarber.shortName} · ${selectedTimeStr}`;
+      headerSummaryPill.textContent = currentBarber
+        ? `${selectedUnit} · ${currentBarber.shortName} · ${selectedTimeStr}`
+        : `${selectedUnit || 'Agendamento'}`;
       updateSummaryBox();
 
       if (stepNumber === 2) {
         requestAnimationFrame(() => updateBarberCarouselLayout());
+      }
+      if (stepNumber === 4) {
+        initFullMonthCalendar();
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -2134,12 +1926,14 @@
     }
 
     function updateBarberHUD(centerIdx) {
+      if (!TOTAL_BARBERS || !BARBERS.length) return;
       const normIdx = ((centerIdx % TOTAL_BARBERS) + TOTAL_BARBERS) % TOTAL_BARBERS;
       selectedBarberIdx = normIdx;
       if (normIdx === activeHudBarberIdx) return;
       activeHudBarberIdx = normIdx;
 
       const b = BARBERS[normIdx];
+      if (!b) return;
       selectorBgName.textContent = b.bgWord;
       hudRankBadge.textContent = b.rank;
       hudRating.textContent = b.rating;
@@ -2155,7 +1949,7 @@
     }
 
     function updateBarberCarouselLayout() {
-      if (!barberArcPath) return;
+      if (!barberArcPath || !TOTAL_BARBERS) return;
 
       if (!isDraggingBarber) {
         const delta = barberTargetPos - barberCurrentPos;
@@ -2385,33 +2179,58 @@
 
     async function updateTimeSlotsState(isTodaySelected, dayNumber) {
       let occupiedTimes = [];
+      let fullDayBlocked = false;
       try {
         const currentBarber = BARBERS[selectedBarberIdx];
         const barberDbId = currentBarber?.dbId || (selectedBarberIdx + 1);
         const res = await apiFetch(`/api/public/occupied-slots?date=${encodeURIComponent(selectedDateIso)}&barber_id=${barberDbId}`);
         if (res.ok) {
-          occupiedTimes = await res.json();
+          const payload = await res.json();
+          occupiedTimes = Array.isArray(payload) ? payload : (payload.occupied || []);
+          fullDayBlocked = Boolean(payload.fullDayBlocked);
         }
       } catch (_) {}
 
-      const now = new Date();
-      const nowMinutes = now.getHours() * 60 + now.getMinutes();
+      const fz = getFortalezaNowParts();
+      const nowMinutes = fz.minutesNow;
+      const reqDuration = Number(selectedServiceDuration || 30);
 
       let firstAvailablePill = null;
       let currentSelectionStillValid = false;
-      const allPills = document.querySelectorAll('.time-pill');
+      const allPills = Array.from(document.querySelectorAll('.time-pill'));
+      const allSlotMinutes = allPills.map((p) => {
+        const [h, m] = p.dataset.time.split(':').map(Number);
+        return { time: p.dataset.time, min: h * 60 + m };
+      });
+      const maxSlotMin = allSlotMinutes.length ? Math.max(...allSlotMinutes.map((x) => x.min)) : 1170;
+      const closingMinutes = maxSlotMin + 30;
 
       allPills.forEach((pill) => {
         const timeStr = pill.dataset.time;
         const [hh, mm] = timeStr.split(':').map(Number);
         const pillMinutes = hh * 60 + mm;
 
-        let isPastOrTaken = occupiedTimes.includes(timeStr);
+        let isPastOrTaken = fullDayBlocked || occupiedTimes.includes(timeStr);
         if (!isPastOrTaken && isTodaySelected) {
           isPastOrTaken = pillMinutes <= nowMinutes;
         }
+        // Se o serviço escolhido dura mais de 30min (ex.: 60min), verifica se ultrapassa o expediente ou conflita com slot seguinte
+        if (!isPastOrTaken && reqDuration > 30) {
+          const endMin = pillMinutes + reqDuration;
+          if (endMin > closingMinutes) {
+            isPastOrTaken = true;
+          } else {
+            for (const sl of allSlotMinutes) {
+              if (sl.min > pillMinutes && sl.min < endMin && occupiedTimes.includes(sl.time)) {
+                isPastOrTaken = true;
+                break;
+              }
+            }
+          }
+        }
 
         pill.classList.toggle('is-past-time', isPastOrTaken);
+        pill.disabled = isPastOrTaken;
 
         if (isPastOrTaken && pill.classList.contains('active')) {
           pill.classList.remove('active');
@@ -2428,6 +2247,9 @@
         firstAvailablePill.classList.add('active');
         selectedTimeStr = firstAvailablePill.dataset.time;
         selectedTimeLabel.textContent = selectedTimeStr;
+      } else if (!firstAvailablePill) {
+        selectedTimeStr = 'Sem horário';
+        selectedTimeLabel.textContent = 'Indisponível';
       }
       updateSummaryBox();
     }
@@ -2446,58 +2268,144 @@
       });
     }
 
-    function initFullMonthCalendar() {
+    function normalizeWhatsAppDigits(rawPhone) {
+      const digits = String(rawPhone || '').replace(/\D/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('55') && digits.length >= 12) return digits;
+      return `55${digits}`;
+    }
+
+    function filterBarbersBySelectedUnit(preferredSlug = null) {
+      const filtered = ALL_BARBERS.filter((b) => !selectedUnitId || !b.unitId || Number(b.unitId) === Number(selectedUnitId));
+      const list = filtered.length ? filtered : ALL_BARBERS;
+      BARBERS.length = 0;
+      list.forEach((b) => BARBERS.push(b));
+      TOTAL_BARBERS = BARBERS.length;
+      barberEls.length = 0;
+      rosterChipEls.length = 0;
+      activeHudBarberIdx = -1;
+      barberCurrentPos = 0;
+      barberTargetPos = 0;
+      initBarbersDOM();
+
+      let startIdx = 0;
+      if (preferredSlug) {
+        const foundIdx = BARBERS.findIndex((b) =>
+          (b.slug && b.slug.toLowerCase() === preferredSlug.toLowerCase()) ||
+          b.shortName.toLowerCase() === preferredSlug.toLowerCase() ||
+          String(b.dbId) === String(preferredSlug)
+        );
+        if (foundIdx >= 0) startIdx = foundIdx;
+      }
+      barberCurrentPos = startIdx;
+      barberTargetPos = startIdx;
+      updateBarberHUD(startIdx);
+      requestAnimationFrame(() => updateBarberCarouselLayout());
+    }
+
+    let clientCalViewYear = getFortalezaNowParts().year;
+    let clientCalViewMonth = getFortalezaNowParts().month;
+    let currentBarberBlockedDates = [];
+
+    async function refreshBarberFullDayBlocks() {
+      currentBarberBlockedDates = [];
+      try {
+        const currentBarber = BARBERS[selectedBarberIdx];
+        const barberDbId = currentBarber?.dbId;
+        if (!barberDbId) return;
+        const mStart = `${clientCalViewYear}-${String(clientCalViewMonth + 1).padStart(2, '0')}-01`;
+        const lastDay = new Date(clientCalViewYear, clientCalViewMonth + 1, 0).getDate();
+        const mEnd = `${clientCalViewYear}-${String(clientCalViewMonth + 1).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+        const res = await apiFetch(`/api/public/occupied-slots?barber_id=${barberDbId}&month_start=${mStart}&month_end=${mEnd}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.blockedDates)) {
+            currentBarberBlockedDates = data.blockedDates;
+          }
+        }
+      } catch (_) {}
+    }
+
+    async function initFullMonthCalendar() {
       const monthsFull = [
         'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
         'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
       ];
       const monthsShort = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
-      const now = new Date();
-      const year = now.getFullYear();
-      const month = now.getMonth();
-      const todayDate = now.getDate();
+      await refreshBarberFullDayBlocks();
+
+      const fz = getFortalezaNowParts();
+      const todayZero = new Date(fz.year, fz.month, fz.day);
+      const maxDate = new Date(todayZero.getTime() + 60 * 24 * 60 * 60 * 1000);
+
+      const year = clientCalViewYear;
+      const month = clientCalViewMonth;
 
       calendarMonthTitle.textContent = `${monthsFull[month]} ${year}`;
       calendarDaysGrid.innerHTML = '';
 
+      const prevBtn = document.getElementById('clientCalPrevBtn');
+      const nextBtn = document.getElementById('clientCalNextBtn');
+      const isCurrentMonth = (year === fz.year && month === fz.month);
+      const nextMonthStart = new Date(year, month + 1, 1);
+      if (prevBtn) {
+        prevBtn.disabled = isCurrentMonth;
+        prevBtn.style.opacity = isCurrentMonth ? '0.35' : '1';
+      }
+      if (nextBtn) {
+        const beyondLimit = nextMonthStart > maxDate;
+        nextBtn.disabled = beyondLimit;
+        nextBtn.style.opacity = beyondLimit ? '0.35' : '1';
+      }
+
       const firstDayWeekday = new Date(year, month, 1).getDay();
       const totalDaysInMonth = new Date(year, month + 1, 0).getDate();
 
-      // Células vazias antes do dia 1
       for (let e = 0; e < firstDayWeekday; e++) {
         const empty = document.createElement('div');
         empty.className = 'cal-day empty-slot';
         calendarDaysGrid.appendChild(empty);
       }
 
-      // Todos os dias do mês (1 a 30/31)
       for (let day = 1; day <= totalDaysInMonth; day++) {
-        const isPast = day < todayDate;
-        const isToday = day === todayDate;
+        const cellDate = new Date(year, month, day);
         const dayStr = String(day).padStart(2, '0');
+        const iso = `${year}-${String(month + 1).padStart(2, '0')}-${dayStr}`;
+        const isToday = cellDate.getTime() === todayZero.getTime();
+        const isPast = cellDate < todayZero;
+        const isTooFar = cellDate > maxDate;
+        const isBlockedFullDay = currentBarberBlockedDates.includes(iso);
+        const isDisabled = isPast || isTooFar || isBlockedFullDay;
+        const isSelected = iso === selectedDateIso;
+
         const fullLabel = `${dayStr} de ${monthsShort[month]}${isToday ? ' (Hoje)' : ''}`;
 
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'cal-day'
-          + (isPast ? ' is-past' : '')
-          + (isToday ? ' is-today active' : '');
+          + (isDisabled ? ' is-past' : '')
+          + (isToday ? ' is-today' : '')
+          + (isSelected ? ' active' : '');
         btn.textContent = dayStr;
-
-        if (isToday) {
-          selectedDateStr = fullLabel;
-          selectedDateIso = `${year}-${String(month + 1).padStart(2, '0')}-${dayStr}`;
-          selectedDateLabel.textContent = fullLabel;
-          selectedDayIsToday = true;
+        if (isBlockedFullDay) {
+          btn.title = 'Barbeiro indisponível / folga neste dia';
         }
 
-        if (!isPast) {
+        if (!selectedDateStr && isToday && !isBlockedFullDay) {
+          selectedDateStr = fullLabel;
+          selectedDateIso = iso;
+          selectedDateLabel.textContent = fullLabel;
+          selectedDayIsToday = true;
+          btn.classList.add('active');
+        }
+
+        if (!isDisabled) {
           btn.addEventListener('click', () => {
             calendarDaysGrid.querySelectorAll('.cal-day').forEach((c) => c.classList.remove('active'));
             btn.classList.add('active');
             selectedDateStr = fullLabel;
-            selectedDateIso = `${year}-${String(month + 1).padStart(2, '0')}-${dayStr}`;
+            selectedDateIso = iso;
             selectedDateLabel.textContent = fullLabel;
             const timeBoxDateTitle = document.getElementById('timeBoxDateTitle');
             if (timeBoxDateTitle) timeBoxDateTitle.textContent = `Horários · ${fullLabel}`;
@@ -2510,8 +2418,28 @@
         calendarDaysGrid.appendChild(btn);
       }
 
-      updateTimeSlotsState(true, todayDate);
+      updateTimeSlotsState(selectedDayIsToday, 1);
     }
+
+    document.getElementById('clientCalPrevBtn')?.addEventListener('click', () => {
+      const fz = getFortalezaNowParts();
+      if (clientCalViewYear === fz.year && clientCalViewMonth === fz.month) return;
+      clientCalViewMonth--;
+      if (clientCalViewMonth < 0) {
+        clientCalViewMonth = 11;
+        clientCalViewYear--;
+      }
+      initFullMonthCalendar();
+    });
+
+    document.getElementById('clientCalNextBtn')?.addEventListener('click', () => {
+      clientCalViewMonth++;
+      if (clientCalViewMonth > 11) {
+        clientCalViewMonth = 0;
+        clientCalViewYear++;
+      }
+      initFullMonthCalendar();
+    });
 
     bindTimePillsEvents();
 
@@ -2555,8 +2483,9 @@
       const paymentMethod = document.getElementById('clientPaymentInput')?.value || 'PIX';
 
       btn.textContent = 'Salvando agendamento...';
+      btn.disabled = true;
       try {
-        await apiFetch('/api/public/appointments', {
+        const res = await apiFetch('/api/public/appointments', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -2574,23 +2503,105 @@
             payment_method: paymentMethod
           })
         });
-        updateTimeSlotsState(selectedDayIsToday, 1);
-      } catch (_) {}
+
+        if (res.status === 409) {
+          const errData = await res.json().catch(() => ({}));
+          alert(errData.error || 'Este horário acabou de ser ocupado! Por favor, escolha outro horário.');
+          btn.disabled = false;
+          btn.textContent = 'Confirmar Agendamento';
+          await updateTimeSlotsState(selectedDayIsToday, 1);
+          goToStep(5);
+          return;
+        }
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || 'Erro ao salvar agendamento.');
+        }
+
+        await updateTimeSlotsState(selectedDayIsToday, 1);
+      } catch (err) {
+        alert(err.message || 'Não foi possível concluir o agendamento. Tente novamente.');
+        btn.disabled = false;
+        btn.textContent = 'Confirmar Agendamento';
+        return;
+      }
+      btn.disabled = false;
 
       btn.textContent = 'Agendamento finalizado ✓';
+      const targetPhone = normalizeWhatsAppDigits(b.phone || shopSettings.whatsapp || '');
+      const waMsg = `Olá! Acabei de realizar um agendamento:\n` +
+        `• *Cliente:* ${clientName}\n` +
+        `• *Serviço:* ${selectedService} (R$ ${Number(selectedPrice).toFixed(2).replace('.', ',')})\n` +
+        `• *Barbeiro:* ${b.fullName}\n` +
+        `• *Unidade:* ${selectedUnit}\n` +
+        `• *Data e Hora:* ${selectedDateStr} às ${selectedTimeStr}\n` +
+        `• *Pagamento:* ${paymentMethod}`;
+      const waUrl = targetPhone
+        ? `https://wa.me/${targetPhone}?text=${encodeURIComponent(waMsg)}`
+        : `https://wa.me/?text=${encodeURIComponent(waMsg)}`;
+
       toast.style.display = 'block';
       toast.innerHTML = `
-        <strong>Tudo pronto! Agendamento salvo na agenda e no financeiro.</strong><br/>
-        Cliente: ${clientName} · ${selectedUnit} · Barbeiro ${b.fullName}<br/>
-        ${selectedDateStr} às ${selectedTimeStr} · ${selectedService} (R$ ${Number(selectedPrice).toFixed(2).replace('.', ',')} - ${paymentMethod})
+        <div style="margin-bottom:10px;">
+          <strong>Tudo pronto! Seu horário foi reservado com sucesso.</strong><br/>
+          Cliente: ${clientName} · ${selectedUnit} · Barbeiro ${b.fullName}<br/>
+          ${selectedDateStr} às ${selectedTimeStr} · ${selectedService} (R$ ${Number(selectedPrice).toFixed(2).replace('.', ',')})
+        </div>
+        <a href="${waUrl}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:11px 16px;border-radius:10px;background:#16794b;color:#ffffff;font-weight:800;font-size:13.5px;text-decoration:none;">
+          <span>💬 Confirmar via WhatsApp</span>
+          <span>↗</span>
+        </a>
       `;
     });
+
+    function getDirectBarberSlugFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('barbeiro')) return params.get('barbeiro').trim().toLowerCase();
+      const pathMatch = window.location.pathname.match(/\/b\/([^/]+)/i);
+      if (pathMatch && pathMatch[1]) return decodeURIComponent(pathMatch[1]).trim().toLowerCase();
+      return null;
+    }
+
+    function applyPublicShopSettings(s) {
+      if (!s) return;
+      shopSettings = { ...shopSettings, ...s };
+      if (s.name) {
+        document.title = `${s.name} — Agendamento Online`;
+        const parts = s.name.trim().split(' ');
+        const first = parts[0] || s.name;
+        const rest = parts.slice(1).join(' ');
+        const titleEl = document.getElementById('publicBrandTitle');
+        if (titleEl) {
+          titleEl.innerHTML = rest ? `${first}<span>${rest}</span>` : first;
+        }
+      }
+      if (s.logo_url) {
+        const logoImg = document.getElementById('publicBrandLogo');
+        if (logoImg) {
+          logoImg.src = s.logo_url;
+          logoImg.style.display = 'block';
+        }
+      }
+      if (s.accent_color) {
+        document.documentElement.style.setProperty('--accent-green', s.accent_color);
+      }
+    }
 
     async function syncFromBackend() {
       try {
         const res = await apiFetch('/api/public/bootstrap');
         if (!res.ok) return;
         const data = await res.json();
+
+        if (data.settings) {
+          applyPublicShopSettings(data.settings);
+        } else {
+          try {
+            const sRes = await apiFetch('/api/public/settings');
+            if (sRes.ok) applyPublicShopSettings(await sRes.json());
+          } catch (_) {}
+        }
 
         // 1. Sincroniza Unidades e Filtro de Bairros
         if (data.units && data.units.length) {
@@ -2642,6 +2653,7 @@
               selectedUnitId = Number(card.dataset.id);
               barberStageEyebrow.textContent = `${selectedUnit} · Passo 2 de 6`;
               hudUnitBadge.textContent = selectedUnit;
+              filterBarbersBySelectedUnit();
               goToStep(2);
             });
           });
@@ -2665,34 +2677,29 @@
 
         // 2. Sincroniza Barbeiros
         if (data.barbers && data.barbers.length) {
-          BARBERS.length = 0;
-          data.barbers.forEach((b) => {
-            BARBERS.push({
-              id: String(b.id),
-              dbId: b.id,
-              unitId: b.unit_id,
-              shortName: b.short_name,
-              bgWord: b.bg_word || b.short_name.toUpperCase(),
-              fullName: b.full_name,
-              rank: b.rank,
-              rating: b.rating || '★ 5.0',
-              bio: b.bio || '',
-              image: b.image_url
-            });
-          });
-          TOTAL_BARBERS = BARBERS.length;
-          barberEls.length = 0;
-          rosterChipEls.length = 0;
-          activeHudBarberIdx = -1;
-          initBarbersDOM();
-          updateBarberHUD(0);
+          ALL_BARBERS = data.barbers.map((b) => ({
+            id: String(b.id),
+            dbId: b.id,
+            unitId: b.unit_id,
+            unitName: b.unit_name,
+            slug: b.slug || b.short_name.toLowerCase(),
+            phone: b.phone || '',
+            shortName: b.short_name,
+            bgWord: b.bg_word || b.short_name.toUpperCase(),
+            fullName: b.full_name,
+            rank: b.rank,
+            rating: b.rating || '★ 5.0',
+            bio: b.bio || '',
+            image: b.image_url
+          }));
+          filterBarbersBySelectedUnit();
         }
 
         // 3. Sincroniza Serviços
         if (data.services && data.services.length) {
           const sList = document.getElementById('servicesList');
           sList.innerHTML = data.services.map((s, idx) => `
-            <div class="service-item ${idx === 0 ? 'active' : ''}" data-id="${s.id}" data-service="${s.name}" data-price="${Number(s.price)}">
+            <div class="service-item ${idx === 0 ? 'active' : ''}" data-id="${s.id}" data-service="${s.name}" data-price="${Number(s.price)}" data-duration="${Number(s.duration_min || 30)}">
               <div class="service-info">
                 <h3>${s.name}</h3>
                 ${s.description ? `<p>${s.description}</p>` : ''}
@@ -2707,6 +2714,7 @@
           selectedService = data.services[0].name;
           selectedServiceId = data.services[0].id;
           selectedPrice = Number(data.services[0].price);
+          selectedServiceDuration = Number(data.services[0].duration_min || 30);
 
           sList.querySelectorAll('.service-item').forEach((item) => {
             item.addEventListener('click', () => {
@@ -2715,6 +2723,8 @@
               selectedService = item.dataset.service;
               selectedServiceId = Number(item.dataset.id);
               selectedPrice = Number(item.dataset.price);
+              selectedServiceDuration = Number(item.dataset.duration || 30);
+              updateTimeSlotsState(selectedDayIsToday, 1);
               updateSummaryBox();
               goToStep(4);
             });
@@ -2745,9 +2755,92 @@
           }
         }
 
-        updateTimeSlotsState(selectedDayIsToday, 1);
+        await initFullMonthCalendar();
+        await updateTimeSlotsState(selectedDayIsToday, 1);
         updateSummaryBox();
-      } catch (_) {}
+
+        // BLOCO 6: Link direto por barbeiro (/b/:slug ou ?barbeiro=slug)
+        const directSlug = getDirectBarberSlugFromUrl();
+        if (directSlug && ALL_BARBERS.length) {
+          const targetBarber = ALL_BARBERS.find((b) =>
+            (b.slug && b.slug.toLowerCase() === directSlug) ||
+            b.shortName.toLowerCase() === directSlug ||
+            String(b.dbId) === directSlug
+          );
+          if (targetBarber) {
+            if (targetBarber.unitId && data.units) {
+              const targetUnit = data.units.find((u) => Number(u.id) === Number(targetBarber.unitId));
+              if (targetUnit) {
+                selectedUnit = targetUnit.name;
+                selectedUnitId = Number(targetUnit.id);
+                barberStageEyebrow.textContent = `${selectedUnit} · Passo 2 de 6`;
+                hudUnitBadge.textContent = selectedUnit;
+                unitsGrid.querySelectorAll('.unit-card').forEach((c) => {
+                  c.classList.toggle('selected', Number(c.dataset.id) === selectedUnitId);
+                });
+              }
+            }
+            filterBarbersBySelectedUnit(targetBarber.slug || targetBarber.shortName);
+            goToStep(3);
+          }
+        }
+      } catch (err) {
+        unitsGrid.innerHTML = `
+          <div style="grid-column: 1 / -1; text-align: center; padding: 36px 20px; color: #c93b2b; font-weight: 700;">
+            Não foi possível conectar ao servidor da barbearia.<br/>
+            <button type="button" onclick="syncFromBackend()" style="margin-top:12px;padding:9px 16px;border-radius:10px;border:none;background:var(--text-primary);color:#fff;font-weight:700;cursor:pointer;">Tentar novamente</button>
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // BLOCO 4: PWA + BOTÃO DISCRETO DE INSTALAR NO APP DO CLIENTE
+    // =========================================================================
+    let deferredPublicInstallPrompt = null;
+    const installPublicPwaBtn = document.getElementById('installPublicPwaBtn');
+
+    function isPublicStandalone() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function isPublicIosSafari() {
+      const ua = window.navigator.userAgent || '';
+      const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      return isIOS && !isPublicStandalone();
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPublicInstallPrompt = e;
+      if (!isPublicStandalone() && installPublicPwaBtn) {
+        installPublicPwaBtn.style.display = 'inline-flex';
+      }
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredPublicInstallPrompt = null;
+      if (installPublicPwaBtn) installPublicPwaBtn.style.display = 'none';
+    });
+
+    if (isPublicIosSafari() && installPublicPwaBtn) {
+      installPublicPwaBtn.style.display = 'inline-flex';
+    }
+
+    installPublicPwaBtn?.addEventListener('click', async () => {
+      if (deferredPublicInstallPrompt) {
+        deferredPublicInstallPrompt.prompt();
+        await deferredPublicInstallPrompt.userChoice.catch(() => {});
+        deferredPublicInstallPrompt = null;
+        return;
+      }
+      if (isPublicIosSafari()) {
+        alert('Para instalar o aplicativo no seu iPhone:\n\n1. Toque no botão "Compartilhar" na barra do Safari.\n2. Escolha "Adicionar à Tela de Início".');
+      }
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
 
     // Inicialização

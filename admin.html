@@ -3,8 +3,11 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Painel ADM & Financeiro — Studio Barbearia</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Painel Administrativo & Financeiro</title>
+  <link rel="manifest" href="/admin.webmanifest" />
+  <meta name="theme-color" content="#141413" />
+  <link rel="apple-touch-icon" href="/assets/icons/admin-icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -48,7 +51,10 @@
       display: grid;
       grid-template-columns: 260px minmax(0, 1fr);
       min-height: 100vh;
+      min-height: 100dvh;
       -webkit-font-smoothing: antialiased;
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
     }
 
     /* TOPBAR MOBILE COM MENU HAMBÚRGUER */
@@ -58,7 +64,7 @@
       justify-content: space-between;
       background: var(--bg-sidebar);
       color: #ffffff;
-      padding: 13px 16px;
+      padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
       position: sticky;
       top: 0;
       z-index: 1100;
@@ -69,8 +75,8 @@
       background: rgba(255, 255, 255, 0.1);
       border: 1px solid rgba(255, 255, 255, 0.16);
       color: #ffffff;
-      width: 40px;
-      height: 40px;
+      width: 44px;
+      height: 44px;
       border-radius: 11px;
       display: inline-flex;
       align-items: center;
@@ -102,9 +108,9 @@
       background: rgba(255, 255, 255, 0.1);
       border: none;
       color: #ffffff;
-      width: 34px;
-      height: 34px;
-      border-radius: 9px;
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
       font-size: 16px;
       cursor: pointer;
       align-items: center;
@@ -135,6 +141,8 @@
       position: sticky;
       top: 0;
       height: 100vh;
+      height: 100dvh;
+      overflow-y: auto;
       z-index: 1200;
       transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -513,7 +521,7 @@
 
     /* =====================================================================
        QUADRO DE EXPEDIENTE DIÁRIO (ESTILO AGENDA POR BARBEIRO x HORÁRIO)
-       PALETA PADRÃO STUDIO BARBEARIA (OFF-WHITE / PRETO / VERDE)
+       PALETA PADRÃO DO PAINEL (OFF-WHITE / PRETO / VERDE)
        ===================================================================== */
     .exp-board-card {
       background: var(--bg-card);
@@ -745,7 +753,7 @@
       background: #ffffff;
     }
 
-    /* Card de Agendamento Preenchido no Expediente (Paleta Studio Barbearia) */
+    /* Card de Agendamento Preenchido no Expediente */
     .exp-appt-card {
       background: rgba(22, 121, 75, 0.08);
       border: 1px solid rgba(22, 121, 75, 0.28);
@@ -1047,8 +1055,10 @@
       max-width: 560px;
       width: 100%;
       padding: 24px;
-      max-height: 92vh;
+      max-height: 90vh;
+      max-height: 88dvh;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
     }
 
@@ -1178,9 +1188,56 @@
       .services-hours-grid {
         grid-template-columns: 1fr;
       }
+
+      /* Mobile-first: inputs sem zoom no iOS (>= 16px) e botões com toque confortável (>= 44px) */
+      select,
+      input[type="text"],
+      input[type="number"],
+      input[type="date"],
+      input[type="time"],
+      input[type="password"],
+      input[type="tel"],
+      textarea,
+      .exp-input,
+      .exp-select {
+        font-size: 16px !important;
+        min-height: 44px;
+      }
+
+      .btn-primary,
+      .btn-outline,
+      .btn-danger,
+      .btn-green,
+      .exp-btn-gold,
+      .exp-btn-dark,
+      .exp-manage-btn,
+      .period-pill,
+      .adm-nav-btn,
+      .view-site-link,
+      .exp-circle-arrow {
+        min-height: 44px;
+      }
+
+      .exp-circle-arrow {
+        width: 44px;
+        height: 44px;
+      }
     }
 
     @media (max-width: 680px) {
+      .two-col-reports-grid,
+      .crud-cards-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .exp-actions-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .exp-actions-row .exp-btn-gold {
+        grid-column: 1 / -1;
+      }
       .exp-board-card {
         padding: 16px 12px 18px;
         border-radius: 18px;
@@ -1295,7 +1352,7 @@
     <button type="button" class="adm-hamburger-btn" id="openSidebarBtn" aria-label="Abrir menu">
       ☰
     </button>
-    <div class="adm-mobile-brand">Studio<span>Barbearia</span></div>
+    <div class="adm-mobile-brand" id="admMobileBrand">Painel<span>Admin</span></div>
     <button type="button" class="btn-primary" style="padding: 7px 11px; font-size: 11.5px; border-radius: 9px;" id="mobileQuickNewApptBtn">
       + Agendar
     </button>
@@ -1308,9 +1365,12 @@
   <aside class="adm-sidebar" id="admSidebar">
     <div>
       <div class="adm-brand">
-        <div>
-          <div class="adm-brand__title">Studio<span>Barbearia</span></div>
-          <span class="adm-brand__badge">● Painel de Gestão Online</span>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <img id="admBrandLogo" src="" alt="Logo" style="width:36px;height:36px;border-radius:9px;object-fit:cover;display:none;" />
+          <div>
+            <div class="adm-brand__title" id="admBrandTitle">Painel<span>Admin</span></div>
+            <span class="adm-brand__badge">● Painel de Gestão Online</span>
+          </div>
         </div>
         <button type="button" class="adm-mobile-close-btn" id="closeSidebarBtn" aria-label="Fechar menu">✕</button>
       </div>
@@ -1340,14 +1400,30 @@
           <span>📋</span>
           <span>Serviços & Horários</span>
         </button>
+        <button type="button" class="adm-nav-btn" data-tab="tabBloqueios">
+          <span>🚫</span>
+          <span>Folgas & Bloqueios</span>
+        </button>
+        <button type="button" class="adm-nav-btn" data-tab="tabConfig">
+          <span>⚙️</span>
+          <span>Configurações</span>
+        </button>
       </nav>
     </div>
 
     <div class="adm-sidebar-footer">
+      <button type="button" id="installPwaSidebarBtn" class="view-site-link" style="display:none;margin-bottom:8px;width:100%;background:rgba(22,121,75,0.22);border:1px solid rgba(74,222,128,0.4);color:#86efac;cursor:pointer;font-family:var(--font-main);">
+        <span>📲 Instalar App no Celular</span>
+        <span>↓</span>
+      </button>
       <a href="index.html" class="view-site-link">
         <span>Ver página de agendamento</span>
         <span>↗</span>
       </a>
+      <button type="button" id="logoutSidebarBtn" class="view-site-link" style="margin-top:8px;width:100%;background:rgba(201,59,43,0.16);border:1px solid rgba(201,59,43,0.35);color:#fca5a5;cursor:pointer;font-family:var(--font-main);">
+        <span>Sair do Painel</span>
+        <span>⎋</span>
+      </button>
     </div>
   </aside>
 
@@ -1360,8 +1436,10 @@
       </div>
 
       <div class="adm-topbar-actions" style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <button type="button" class="btn-green" id="installPwaTopBtn" style="display:none;">📲 Instalar App</button>
         <button type="button" class="btn-outline" id="exportPdfTopBtn">📄 Abrir / Baixar PDF</button>
         <button type="button" class="btn-primary" id="newAppointmentTopBtn">+ Novo Agendamento</button>
+        <button type="button" class="btn-danger" id="logoutTopBtn" title="Encerrar sessão administrativa">Sair ⎋</button>
       </div>
     </div>
 
@@ -1385,6 +1463,10 @@
 
         <select id="filterBarberSelect">
           <option value="all">Todos os Barbeiros</option>
+        </select>
+
+        <select id="filterServiceSelect">
+          <option value="all">Todos os Serviços</option>
         </select>
 
         <button type="button" class="btn-outline" id="refreshDashboardBtn">Atualizar</button>
@@ -1753,6 +1835,133 @@
         </div>
       </div>
     </section>
+
+    <!-- =====================================================================
+         ABA 7: FOLGAS E BLOQUEIOS DE AGENDA POR BARBEIRO (BLOCO 5)
+         ===================================================================== -->
+    <section class="adm-tab-pane" id="tabBloqueios">
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Folgas & Bloqueios de Horário por Barbeiro</h2>
+            <p style="font-size: 12.5px; color: var(--text-secondary);">Bloqueie um dia inteiro (folga/feriado) ou um intervalo de horário específico para qualquer barbeiro</p>
+          </div>
+          <button type="button" class="btn-primary" id="newBarberBlockBtn">+ Novo Bloqueio / Folga</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Barbeiro</th>
+                <th>Período Bloqueado</th>
+                <th>Motivo</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="barberBlocksTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         ABA 8: CONFIGURAÇÕES GERAIS DA BARBEARIA (BLOCO 7)
+         ===================================================================== -->
+    <section class="adm-tab-pane" id="tabConfig">
+      <div class="panel-card" style="max-width: 720px;">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Configurações da Barbearia</h2>
+            <p style="font-size: 12.5px; color: var(--text-secondary);">Personalize nome, logo, WhatsApp principal, Instagram, endereço e cor de destaque</p>
+          </div>
+        </div>
+
+        <form id="shopSettingsForm">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nome da Barbearia</label>
+              <input type="text" id="cfgShopName" required placeholder="Nome da sua barbearia" />
+            </div>
+            <div class="form-group">
+              <label>WhatsApp Principal</label>
+              <input type="text" id="cfgShopWhatsapp" placeholder="(86) 99999-9999" />
+            </div>
+            <div class="form-group">
+              <label>Instagram</label>
+              <input type="text" id="cfgShopInstagram" placeholder="@suabarbearia" />
+            </div>
+            <div class="form-group">
+              <label>Cor de Destaque</label>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <input type="color" id="cfgShopColorPicker" value="#16794b" style="width:48px;height:40px;padding:2px;border-radius:8px;border:1px solid var(--border-strong);cursor:pointer;" oninput="document.getElementById('cfgShopColor').value=this.value" />
+                <input type="text" id="cfgShopColor" value="#16794b" style="flex:1;" oninput="document.getElementById('cfgShopColorPicker').value=this.value" />
+              </div>
+            </div>
+            <div class="form-group full">
+              <label>Endereço / Resumo Geral</label>
+              <input type="text" id="cfgShopAddress" placeholder="Endereço ou bairros atendidos" />
+            </div>
+            <div class="form-group full">
+              <label>Logo da Barbearia (URL ou Upload Vercel Blob)</label>
+              <div style="display:flex;gap:12px;align-items:center;margin-bottom:6px;">
+                <img id="cfgLogoPreview" src="" alt="Preview Logo" style="width:52px;height:52px;border-radius:12px;object-fit:cover;border:1px solid var(--border-strong);display:none;" />
+                <input type="text" id="cfgShopLogo" placeholder="https://..." style="flex:1;" />
+              </div>
+              <input type="file" accept="image/*" onchange="uploadFileToBlob(this, 'cfgShopLogo', 'cfgLogoBlobStatus')" />
+              <small id="cfgLogoBlobStatus" style="color:var(--accent-green);font-weight:600;"></small>
+            </div>
+          </div>
+          <div style="margin-top: 20px; display: flex; justify-content: flex-end; align-items: center; gap: 12px;">
+            <span id="cfgSaveFeedback" style="font-size: 13px; font-weight: 700; color: var(--accent-green);"></span>
+            <button type="submit" class="btn-primary">Salvar Configurações</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- BLOCO 5: NOTIFICAÇÕES WEB PUSH -->
+      <div class="panel-card" style="max-width: 720px; margin-top: 20px;">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">🔔 Notificações Push no Celular / PC</h2>
+            <p style="font-size: 12.5px; color: var(--text-secondary);">Receba alertas imediatos sempre que um cliente agendar, remarcar ou cancelar</p>
+          </div>
+          <span class="badge badge-confirmed" id="pushStatusBadge">Verificando...</span>
+        </div>
+
+        <div class="form-grid" style="margin-top: 8px;">
+          <div class="form-group">
+            <label>Receber alertas de qual agenda?</label>
+            <select id="pushBarberTargetSelect">
+              <option value="owner">Todas as agendas (Dono / Geral)</option>
+            </select>
+          </div>
+          <div class="form-group" style="justify-content: flex-end;">
+            <label>&nbsp;</label>
+            <button type="button" class="btn-primary" id="togglePushBtn" style="justify-content: center;">
+              🔔 Ativar Notificações neste Aparelho
+            </button>
+          </div>
+        </div>
+
+        <div style="margin-top: 14px; padding: 11px 14px; border-radius: 12px; background: var(--bg-page); border: 1px solid var(--border-light); font-size: 12.5px; color: var(--text-secondary); line-height: 1.45;">
+          <strong>📱 Aviso para iPhone (iOS 16.4+):</strong> No iPhone/iPad, as notificações push só funcionam depois que você instala este painel na Tela de Início (toque em <strong>Compartilhar</strong> no Safari → <strong>Adicionar à Tela de Início</strong> e abra o app instalado).
+        </div>
+      </div>
+
+      <!-- BLOCO 6: SEÇÃO VISUAL "PLANO" -->
+      <div class="panel-card" style="max-width: 720px; margin-top: 20px;">
+        <div class="panel-header" style="margin-bottom: 8px;">
+          <div>
+            <h2 class="panel-title">Plano</h2>
+            <p style="font-size: 13.5px; font-weight: 700; color: var(--text-primary); margin-top: 4px;">Plano atual: —</p>
+          </div>
+          <span class="badge badge-confirmed">Em breve</span>
+        </div>
+        <p style="font-size: 12.5px; color: var(--text-secondary);">Em breve</p>
+      </div>
+    </section>
   </main>
 
   <!-- MODAL UNIVERSAL PARA FORMULÁRIOS CRUD -->
@@ -1781,155 +1990,70 @@
       ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && window.location.port !== '3000')
     ) ? 'http://localhost:3000' : '';
 
-    const apiFetch = (path, options) => fetch(`${API_BASE}${path}`, options);
+    const apiFetch = async (path, options = {}) => {
+      const headers = new Headers(options.headers || {});
+      try {
+        const savedToken = sessionStorage.getItem('barbearia_admin_token');
+        if (savedToken && !headers.has('Authorization')) {
+          headers.set('Authorization', `Bearer ${savedToken}`);
+        }
+      } catch (_) {}
+      const res = await fetch(`${API_BASE}${path}`, {
+        ...options,
+        headers,
+        credentials: 'include'
+      });
+      if (res.status === 401 && !path.startsWith('/api/auth/')) {
+        window.location.href = `${API_BASE}/login`;
+      }
+      return res;
+    };
+
+    async function handleAdminLogout() {
+      try {
+        await apiFetch('/api/auth/logout', { method: 'POST' });
+        sessionStorage.removeItem('barbearia_admin_token');
+      } catch (_) {}
+      window.location.href = `${API_BASE}/login`;
+    }
+
+    document.getElementById('logoutSidebarBtn')?.addEventListener('click', handleAdminLogout);
+    document.getElementById('logoutTopBtn')?.addEventListener('click', handleAdminLogout);
+
+    function getFortalezaNowParts() {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Fortaleza',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(new Date());
+      const map = {};
+      parts.forEach((p) => { map[p.type] = p.value; });
+      return {
+        year: Number(map.year),
+        month: Number(map.month) - 1,
+        day: Number(map.day),
+        iso: `${map.year}-${map.month}-${map.day}`
+      };
+    }
 
     function getLocalTodayIso() {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, '0');
-      const d = String(now.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
+      return getFortalezaNowParts().iso;
     }
 
     // =========================================================================
-    // ESTADO GLOBAL DO PAINEL ADMINISTRATIVO (JÁ INICIA POPULADO + SINCRONIZA COM NEON DB)
+    // ESTADO GLOBAL DO PAINEL ADMINISTRATIVO (CARREGADO 100% DA API / NEON DB)
     // =========================================================================
-    let stateUnits = [
-      { id: 1, name: 'Unidade Saci', neighborhood: 'Saci', address: 'Av. Principal do Saci · Cafeteria espresso, ambiente climatizado e estacionamento próprio.', manager_barber_id: 1, manager_name: 'Matheus Oliveira', manager_bonus_pct: 5, image_url: 'assets/barbers/unit-saci.jpg', features: ['Café Espresso', 'Ar-condicionado', '6 Barbeiros'] },
-      { id: 2, name: 'Unidade Promorar', neighborhood: 'Promorar', address: 'Av. Principal do Promorar · Lounge em couro e madeira, barba terapia com toalha quente e bar.', manager_barber_id: 2, manager_name: 'Lucas Santos', manager_bonus_pct: 5, image_url: 'assets/barbers/unit-promorar.jpg', features: ['Lounge VIP', 'Toalha Quente', '6 Barbeiros'] }
-    ];
-    let stateBarbers = [
-      { id: 1, short_name: 'Matheus', full_name: 'Matheus Oliveira', rank: 'Especialista em Degradê', unit_id: 1, unit_name: 'Unidade Saci', is_manager: true, commission_pct: 50, bio: 'Especialista em degradê navalhado, cortes modernos e acabamento preciso na lâmina.', image_url: 'assets/barbers/barber-1.png' },
-      { id: 2, short_name: 'Lucas', full_name: 'Lucas Santos', rank: 'Afro & Taper Fade', unit_id: 2, unit_name: 'Unidade Promorar', is_manager: true, commission_pct: 50, bio: 'Referência em cortes afro, taper fade americano, nudred e alinhamento de contorno.', image_url: 'assets/barbers/barber-2.png' },
-      { id: 3, short_name: 'Henrique', full_name: 'Henrique Costa', rank: 'Barba Terapia & Tesoura', unit_id: 1, unit_name: 'Unidade Saci', is_manager: false, commission_pct: 50, bio: 'Mestre em barba terapia com toalha quente, cortes clássicos na tesoura e visagismo.', image_url: 'assets/barbers/barber-3.png' },
-      { id: 4, short_name: 'Kaio', full_name: 'Kaio Mendes', rank: 'Platinado & Fade', unit_id: 2, unit_name: 'Unidade Promorar', is_manager: false, commission_pct: 50, bio: 'Especialista em platinado global, crop texturizado, mid fade e pigmentação natural.', image_url: 'assets/barbers/barber-4.png' },
-      { id: 5, short_name: 'Rafael', full_name: 'Rafael Almeida', rank: 'Corte Social & Tesoura', unit_id: 1, unit_name: 'Unidade Saci', is_manager: false, commission_pct: 45, bio: 'Especialista em cabelos médios, degradê suave, modelagem de barba e cortes executivos.', image_url: 'assets/barbers/barber-5.png' },
-      { id: 6, short_name: 'Gabriel', full_name: 'Gabriel Rocha', rank: 'Navalha & Low Fade', unit_id: 2, unit_name: 'Unidade Promorar', is_manager: false, commission_pct: 45, bio: 'Precisão na navalha, low drop fade, sobrancelha alinhada e acabamento natural.', image_url: 'assets/barbers/barber-6.png' }
-    ];
-    let stateServices = [
-      { id: 1, name: 'CORTE', price: 30, duration_min: 30, active: true },
-      { id: 2, name: 'CORTE NAVALHADO', price: 35, duration_min: 30, active: true },
-      { id: 3, name: 'BARBA', price: 30, duration_min: 30, active: true },
-      { id: 4, name: 'SOBRANCELHA', price: 10, duration_min: 15, active: true },
-      { id: 5, name: 'PEZINHO', price: 10, duration_min: 15, active: true },
-      { id: 6, name: 'DEPILAÇÃO NASAL COM CERA', price: 10, duration_min: 10, active: true },
-      { id: 7, name: 'CORTE + SOBRANCELHA', price: 40, duration_min: 30, active: true },
-      { id: 8, name: 'CORTE NAVALHADO + BARBA + SOBRANCELHA', price: 75, duration_min: 60, active: true },
-      { id: 9, name: 'CORTE NAVALHADO + SOBRANCELHA', price: 45, duration_min: 40, active: true },
-      { id: 10, name: 'CORTE + BARBA', price: 60, duration_min: 50, active: true },
-      { id: 11, name: 'CORTE NAVALHADO + BARBA', price: 65, duration_min: 50, active: true },
-      { id: 12, name: 'CORTE + BARBA + SOBRANCELHA', price: 70, duration_min: 60, active: true },
-      { id: 13, name: 'SELAGEM', price: 90, duration_min: 90, active: true },
-      { id: 14, name: 'LUZES', price: 85, duration_min: 60, active: true },
-      { id: 15, name: 'PENTEADO', price: 15, duration_min: 30, active: true },
-      { id: 16, name: 'HIDRATAÇÃO', price: 15, duration_min: 20, active: true },
-      { id: 17, name: 'LAVAGEM', price: 5, duration_min: 10, active: true },
-      { id: 18, name: 'TINTURA', price: 25, duration_min: 30, active: true }
-    ];
-    let stateTimeSlots = [
-      { id: 1, slot_time: '08:30', period: 'Manhã', active: true },
-      { id: 2, slot_time: '09:00', period: 'Manhã', active: true },
-      { id: 3, slot_time: '09:30', period: 'Manhã', active: true },
-      { id: 4, slot_time: '10:00', period: 'Manhã', active: true },
-      { id: 5, slot_time: '10:30', period: 'Manhã', active: true },
-      { id: 6, slot_time: '11:00', period: 'Manhã', active: true },
-      { id: 7, slot_time: '11:30', period: 'Manhã', active: true },
-      { id: 8, slot_time: '12:00', period: 'Manhã', active: true },
-      { id: 9, slot_time: '15:00', period: 'Tarde & Noite', active: true },
-      { id: 10, slot_time: '15:30', period: 'Tarde & Noite', active: true },
-      { id: 11, slot_time: '16:00', period: 'Tarde & Noite', active: true },
-      { id: 12, slot_time: '16:30', period: 'Tarde & Noite', active: true },
-      { id: 13, slot_time: '17:00', period: 'Tarde & Noite', active: true },
-      { id: 14, slot_time: '18:30', period: 'Tarde & Noite', active: true },
-      { id: 15, slot_time: '19:00', period: 'Tarde & Noite', active: true },
-      { id: 16, slot_time: '19:30', period: 'Tarde & Noite', active: true }
-    ];
-
-    function buildDemoAppointmentsAndFinance() {
-      const today = new Date();
-      const isoOffset = (delta) => {
-        const dt = new Date(today.getFullYear(), today.getMonth(), today.getDate() + delta);
-        const y = dt.getFullYear();
-        const m = String(dt.getMonth() + 1).padStart(2, '0');
-        const d = String(dt.getDate()).padStart(2, '0');
-        return `${y}-${m}-${d}`;
-      };
-
-      const rawAppts = [
-        // HOJE (offset 0) — Vários agendamentos em todos os 6 barbeiros
-        { id: 101, unit_id: 1, unit_name: 'Unidade Saci',     barber_id: 1, barber_name: 'Matheus Oliveira', service_id: 2,  service_name: 'CORTE NAVALHADO',                      price: 35, comm_pct: 50, client_name: 'Carlos Eduardo',   client_phone: '(86) 99812-3344', offset: 0, time: '08:30', pay: 'PIX',            status: 'completed' },
-        { id: 102, unit_id: 1, unit_name: 'Unidade Saci',     barber_id: 1, barber_name: 'Matheus Oliveira', service_id: 8,  service_name: 'CORTE NAVALHADO + BARBA + SOBRANCELHA', price: 75, comm_pct: 50, client_name: 'Marcos Vinícius',  client_phone: '(86) 99711-2233', offset: 0, time: '09:30', pay: 'PIX',            status: 'completed' },
-        { id: 103, unit_id: 1, unit_name: 'Unidade Saci',     barber_id: 1, barber_name: 'Matheus Oliveira', service_id: 11, service_name: 'CORTE NAVALHADO + BARBA',               price: 65, comm_pct: 50, client_name: 'Rafael Cardoso',   client_phone: '(86) 99912-8877', offset: 0, time: '11:00', pay: 'Cartão Crédito', status: 'confirmed' },
-        { id: 104, unit_id: 1, unit_name: 'Unidade Saci',     barber_id: 1, barber_name: 'Matheus Oliveira', service_id: 7,  service_name: 'CORTE + SOBRANCELHA',                  price: 40, comm_pct: 50, client_name: 'Diego Nascimento', client_phone: '(86) 98821-4455', offset: 0, time: '15:30', pay: 'PIX',            status: 'confirmed' },
-        { id: 105, unit_id: 1, unit_name: 'Unidade Saci',     barber_id: 1, barber_name: 'Matheus Oliveira', service_id: 1,  service_name: 'CORTE',                                price: 30, comm_pct: 50, client_name: 'Thiago Martins',   client_phone: '(86) 99654-3210', offset: 0, time: '18:30', pay: 'Dinheiro',       status: 'confirmed' },
-
-        { id: 106, unit_id: 2, unit_name: 'Unidade Promorar', barber_id: 2, barber_name: 'Lucas Santos',     service_id: 11, service_name: 'CORTE NAVALHADO + BARBA',               price: 65, comm_pct: 50, client_name: 'João Victor',      client_phone: '(86) 98877-6655', offset: 0, time: '09:00', pay: 'PIX',            status: 'completed' },
-        { id: 107, unit_id: 2, unit_name: 'Unidade Promorar', barber_id: 2, barber_name: 'Lucas Santos',     service_id: 12, service_name: 'CORTE + BARBA + SOBRANCELHA',           price: 70, comm_pct: 50, client_name: 'Leonardo Farias',  client_phone: '(86) 99145-7788', offset: 0, time: '10:30', pay: 'Cartão Débito',  status: 'completed' },
-        { id: 108, unit_id: 2, unit_name: 'Unidade Promorar', barber_id: 2, barber_name: 'Lucas Santos',     service_id: 2,  service_name: 'CORTE NAVALHADO',                      price: 35, comm_pct: 50, client_name: 'Matheus Cunha',    client_phone: '(86) 99411-9090', offset: 0, time: '15:00', pay: 'PIX',            status: 'confirmed' },
-        { id: 109, unit_id: 2, unit_name: 'Unidade Promorar', barber_id: 2, barber_name: 'Lucas Santos',     service_id: 14, service_name: 'LUZES',                                price: 85, comm_pct: 50, client_name: 'Vitor Hugo',       client_phone: '(86) 98833-1212', offset: 0, time: '16:30', pay: 'Cartão Crédito', status: 'confirmed' },
-
-        { id: 110, unit_id: 1, unit_name: 'Unidade Saci',     barber_id: 3, barber_name: 'Henrique Costa',   service_id: 3,  service_name: 'BARBA',                                price: 30, comm_pct: 50, client_name: 'Pedro Henrique',   client_phone: '(86) 99944-1122', offset: 0, time: '08:30', pay: 'Cartão Crédito', status: 'completed' },
-        { id: 111, unit_id: 1, unit_name: 'Unidade Saci',     barber_id: 3, barber_name: 'Henrique Costa',   service_id: 10, service_name: 'CORTE + BARBA',                        price: 60, comm_pct: 50, client_name: 'Fábio Assunção',   client_phone: '(86) 99221-3344', offset: 0, time: '10:00', pay: 'PIX',            status: 'completed' },
-        { id: 112, unit_id: 1, unit_name: 'Unidade Saci',     barber_id: 3, barber_name: 'Henrique Costa',   service_id: 8,  service_name: 'CORTE NAVALHADO + BARBA + SOBRANCELHA', price: 75, comm_pct: 50, client_name: 'Kassio Rodrigues', client_phone: '(86) 99555-6677', offset: 0, time: '15:30', pay: 'PIX',            status: 'confirmed' },
-        { id: 113, unit_id: 1, unit_name: 'Unidade Saci',     barber_id: 3, barber_name: 'Henrique Costa',   service_id: 1,  service_name: 'CORTE',                                price: 30, comm_pct: 50, client_name: 'Rodrigo Faro',     client_phone: '(86) 99118-2299', offset: 0, time: '17:00', pay: 'Dinheiro',       status: 'confirmed' },
-
-        { id: 114, unit_id: 2, unit_name: 'Unidade Promorar', barber_id: 4, barber_name: 'Kaio Mendes',      service_id: 13, service_name: 'SELAGEM',                              price: 90, comm_pct: 50, client_name: 'Bruno Alves',      client_phone: '(86) 99123-4567', offset: 0, time: '09:30', pay: 'PIX',            status: 'completed' },
-        { id: 115, unit_id: 2, unit_name: 'Unidade Promorar', barber_id: 4, barber_name: 'Kaio Mendes',      service_id: 9,  service_name: 'CORTE NAVALHADO + SOBRANCELHA',        price: 45, comm_pct: 50, client_name: 'Daniel Alves',     client_phone: '(86) 99332-4411', offset: 0, time: '11:30', pay: 'PIX',            status: 'confirmed' },
-        { id: 116, unit_id: 2, unit_name: 'Unidade Promorar', barber_id: 4, barber_name: 'Kaio Mendes',      service_id: 11, service_name: 'CORTE NAVALHADO + BARBA',               price: 65, comm_pct: 50, client_name: 'Igor Guimarães',   client_phone: '(86) 98899-0011', offset: 0, time: '16:00', pay: 'Cartão Crédito', status: 'confirmed' },
-        { id: 117, unit_id: 2, unit_name: 'Unidade Promorar', barber_id: 4, barber_name: 'Kaio Mendes',      service_id: 2,  service_name: 'CORTE NAVALHADO',                      price: 35, comm_pct: 50, client_name: 'Samuel Rosa',      client_phone: '(86) 99777-8899', offset: 0, time: '19:00', pay: 'PIX',            status: 'confirmed' },
-
-        { id: 118, unit_id: 1, unit_name: 'Unidade Saci',     barber_id: 5, barber_name: 'Rafael Almeida',   service_id: 1,  service_name: 'CORTE',                                price: 30, comm_pct: 45, client_name: 'Felipe Lima',      client_phone: '(86) 99234-5678', offset: 0, time: '09:00', pay: 'PIX',            status: 'completed' },
-        { id: 119, unit_id: 1, unit_name: 'Unidade Saci',     barber_id: 5, barber_name: 'Rafael Almeida',   service_id: 7,  service_name: 'CORTE + SOBRANCELHA',                  price: 40, comm_pct: 45, client_name: 'Renato Augusto',   client_phone: '(86) 99661-5544', offset: 0, time: '11:00', pay: 'Dinheiro',       status: 'confirmed' },
-        { id: 120, unit_id: 1, unit_name: 'Unidade Saci',     barber_id: 5, barber_name: 'Rafael Almeida',   service_id: 10, service_name: 'CORTE + BARBA',                        price: 60, comm_pct: 45, client_name: 'Alexandre Pires',  client_phone: '(86) 99312-9988', offset: 0, time: '16:30', pay: 'PIX',            status: 'confirmed' },
-
-        { id: 121, unit_id: 2, unit_name: 'Unidade Promorar', barber_id: 6, barber_name: 'Gabriel Rocha',    service_id: 12, service_name: 'CORTE + BARBA + SOBRANCELHA',           price: 70, comm_pct: 45, client_name: 'Gustavo Mendes',   client_phone: '(86) 99345-6789', offset: 0, time: '10:00', pay: 'Cartão Débito',  status: 'completed' },
-        { id: 122, unit_id: 2, unit_name: 'Unidade Promorar', barber_id: 6, barber_name: 'Gabriel Rocha',    service_id: 2,  service_name: 'CORTE NAVALHADO',                      price: 35, comm_pct: 45, client_name: 'Caio Castro',      client_phone: '(86) 98811-2233', offset: 0, time: '15:00', pay: 'PIX',            status: 'confirmed' },
-        { id: 123, unit_id: 2, unit_name: 'Unidade Promorar', barber_id: 6, barber_name: 'Gabriel Rocha',    service_id: 8,  service_name: 'CORTE NAVALHADO + BARBA + SOBRANCELHA', price: 75, comm_pct: 45, client_name: 'Murilo Benício',   client_phone: '(86) 99443-2112', offset: 0, time: '18:30', pay: 'PIX',            status: 'confirmed' },
-
-        // ONTEM E OUTROS DIAS DO MÊS
-        { id: 124, unit_id: 1, unit_name: 'Unidade Saci',     barber_id: 1, barber_name: 'Matheus Oliveira', service_id: 8,  service_name: 'CORTE NAVALHADO + BARBA + SOBRANCELHA', price: 75, comm_pct: 50, client_name: 'André Soares',     client_phone: '(86) 99456-7890', offset: -1, time: '09:00', pay: 'PIX',            status: 'completed' },
-        { id: 125, unit_id: 2, unit_name: 'Unidade Promorar', barber_id: 2, barber_name: 'Lucas Santos',     service_id: 13, service_name: 'SELAGEM',                              price: 90, comm_pct: 50, client_name: 'César Menotti',    client_phone: '(86) 99881-9900', offset: -1, time: '11:00', pay: 'PIX',            status: 'completed' },
-        { id: 126, unit_id: 1, unit_name: 'Unidade Saci',     barber_id: 3, barber_name: 'Henrique Costa',   service_id: 11, service_name: 'CORTE NAVALHADO + BARBA',               price: 65, comm_pct: 50, client_name: 'Davi Lucca',       client_phone: '(86) 99765-4321', offset: -1, time: '15:30', pay: 'Dinheiro',       status: 'completed' },
-        { id: 127, unit_id: 2, unit_name: 'Unidade Promorar', barber_id: 4, barber_name: 'Kaio Mendes',      service_id: 14, service_name: 'LUZES',                                price: 85, comm_pct: 50, client_name: 'Enzo Gabriel',     client_phone: '(86) 99611-2233', offset: -2, time: '16:30', pay: 'PIX',            status: 'completed' },
-        { id: 128, unit_id: 1, unit_name: 'Unidade Saci',     barber_id: 5, barber_name: 'Rafael Almeida',   service_id: 10, service_name: 'CORTE + BARBA',                        price: 60, comm_pct: 45, client_name: 'Fernando Torres',  client_phone: '(86) 99543-2109', offset: -2, time: '17:00', pay: 'Cartão Débito',  status: 'completed' },
-        { id: 129, unit_id: 2, unit_name: 'Unidade Promorar', barber_id: 6, barber_name: 'Gabriel Rocha',    service_id: 8,  service_name: 'CORTE NAVALHADO + BARBA + SOBRANCELHA', price: 75, comm_pct: 45, client_name: 'Guilherme Arana',  client_phone: '(86) 99432-1098', offset: -3, time: '19:00', pay: 'PIX',            status: 'completed' },
-        { id: 130, unit_id: 1, unit_name: 'Unidade Saci',     barber_id: 1, barber_name: 'Matheus Oliveira', service_id: 8,  service_name: 'CORTE NAVALHADO + BARBA + SOBRANCELHA', price: 75, comm_pct: 50, client_name: 'Paulo André',      client_phone: '(86) 98443-2109', offset: 1,  time: '09:00', pay: 'PIX',            status: 'confirmed' },
-        { id: 131, unit_id: 2, unit_name: 'Unidade Promorar', barber_id: 2, barber_name: 'Lucas Santos',     service_id: 11, service_name: 'CORTE NAVALHADO + BARBA',               price: 65, comm_pct: 50, client_name: 'Rafael Portugal',  client_phone: '(86) 98332-1098', offset: 1,  time: '10:00', pay: 'PIX',            status: 'confirmed' },
-        { id: 132, unit_id: 1, unit_name: 'Unidade Saci',     barber_id: 3, barber_name: 'Henrique Costa',   service_id: 10, service_name: 'CORTE + BARBA',                        price: 60, comm_pct: 50, client_name: 'Sérgio Malheiros', client_phone: '(86) 98221-0987', offset: 1,  time: '15:30', pay: 'Cartão Crédito', status: 'confirmed' }
-      ];
-
-      const appointments = rawAppts.map((a) => ({
-        ...a,
-        date_iso: isoOffset(a.offset),
-        appointment_date: isoOffset(a.offset),
-        appointment_time: a.time,
-        duration_min: 30,
-        commission_pct: a.comm_pct,
-        commission_amount: Number(((a.price * a.comm_pct) / 100).toFixed(2)),
-        payment_method: a.pay
-      }));
-
-      const financialEntries = [
-        { id: 201, unit_id: 1, unit_name: 'Unidade Saci',     entry_type: 'income',  category: 'Venda de Produtos', description: 'Kit 3 Pomadas Modeladoras Matte + Óleo para Barba', amount: 135.00, payment_method: 'PIX',            date_iso: isoOffset(0) },
-        { id: 202, unit_id: 2, unit_name: 'Unidade Promorar', entry_type: 'income',  category: 'Bar & Cafeteria',   description: 'Consumo Lounge VIP (Cervejas Artesanais e Energéticos)', amount: 95.00, payment_method: 'Cartão Crédito', date_iso: isoOffset(0) },
-        { id: 203, unit_id: 1, unit_name: 'Unidade Saci',     entry_type: 'income',  category: 'Venda de Produtos', description: '2 Shampoos Mentolados Antiqueda + Minoxidil', amount: 160.00, payment_method: 'PIX',            date_iso: isoOffset(-1) },
-        { id: 204, unit_id: 2, unit_name: 'Unidade Promorar', entry_type: 'income',  category: 'Venda de Produtos', description: 'Pomada Efeito Teia + Pente de Madeira Anti-frizz', amount: 65.00, payment_method: 'Dinheiro',       date_iso: isoOffset(-2) },
-        { id: 205, unit_id: 1, unit_name: 'Unidade Saci',     entry_type: 'expense', category: 'Insumos',          description: 'Compra de lâminas Feather, golas higiênicas e pós-barba', amount: 185.00, payment_method: 'PIX',            date_iso: isoOffset(0) },
-        { id: 206, unit_id: 2, unit_name: 'Unidade Promorar', entry_type: 'expense', category: 'Energia / Água',   description: 'Conta Equatorial Energia — Climatização Unidade Promorar', amount: 340.00, payment_method: 'Boleto',         date_iso: isoOffset(-1) },
-        { id: 207, unit_id: 1, unit_name: 'Unidade Saci',     entry_type: 'expense', category: 'Internet / TV',    description: 'Fibra Óptica 1Gbps + Assinatura Premiere/ESPN', amount: 149.90, payment_method: 'PIX',            date_iso: isoOffset(-2) },
-        { id: 208, unit_id: 2, unit_name: 'Unidade Promorar', entry_type: 'expense', category: 'Manutenção',       description: 'Higienização dos ar-condicionados e afiação de tesouras', amount: 210.00, payment_method: 'PIX',            date_iso: isoOffset(-3) }
-      ];
-
-      return { appointments, financialEntries };
-    }
-
-    const demoCache = buildDemoAppointmentsAndFinance();
-    let stateDemoAppointments = demoCache.appointments;
-    let stateDemoFinancialEntries = demoCache.financialEntries;
+    let stateUnits = [];
+    let stateBarbers = [];
+    let stateServices = [];
+    let stateTimeSlots = [];
+    let stateBarberBlocks = [];
+    let stateShopSettings = null;
     let lastReportData = null;
 
-    let currentCalYear = new Date().getFullYear();
-    let currentCalMonth = new Date().getMonth();
+    let currentCalYear = getFortalezaNowParts().year;
+    let currentCalMonth = getFortalezaNowParts().month;
     let selectedCalendarDateIso = getLocalTodayIso();
 
     const fmtBRL = (val) =>
@@ -1970,7 +2094,9 @@
       tabRelatorios: 'Relatórios Completos & Exportação PDF',
       tabUnidades: 'Unidades & Barbeiros Gerentes',
       tabBarbeiros: 'Equipe de Barbeiros & Comissões',
-      tabServicos: 'Catálogo de Serviços & Grade de Horários'
+      tabServicos: 'Catálogo de Serviços & Grade de Horários',
+      tabBloqueios: 'Folgas & Bloqueios por Barbeiro',
+      tabConfig: 'Configurações Gerais da Barbearia'
     };
 
     function switchToTab(target) {
@@ -1994,20 +2120,21 @@
     const filterEndDate = document.getElementById('filterEndDate');
     const filterUnitSelect = document.getElementById('filterUnitSelect');
     const filterBarberSelect = document.getElementById('filterBarberSelect');
+    const filterServiceSelect = document.getElementById('filterServiceSelect');
     const periodPills = document.querySelectorAll('.period-pill');
 
     function setPeriodRange(periodType) {
-      const now = new Date();
-      const yyyy = now.getFullYear();
-      const mm = now.getMonth();
-      const dd = now.getDate();
+      const fz = getFortalezaNowParts();
+      const yyyy = fz.year;
+      const mm = fz.month;
+      const dd = fz.day;
 
       let start, end;
       if (periodType === 'day') {
         start = new Date(yyyy, mm, dd);
         end = new Date(yyyy, mm, dd);
       } else if (periodType === 'week') {
-        const dayOfWeek = now.getDay();
+        const dayOfWeek = new Date(yyyy, mm, dd).getDay();
         start = new Date(yyyy, mm, dd - dayOfWeek);
         end = new Date(yyyy, mm, dd + (6 - dayOfWeek));
       } else if (periodType === 'month') {
@@ -2041,37 +2168,83 @@
     document.getElementById('refreshDashboardBtn').addEventListener('click', () => loadAllAdminData());
     filterUnitSelect.addEventListener('change', () => loadAllAdminData());
     filterBarberSelect.addEventListener('change', () => loadAllAdminData());
+    filterServiceSelect?.addEventListener('change', () => loadAllAdminData());
 
     // =========================================================================
     // CARREGAMENTO COMPLETO DE DADOS DA API
     // =========================================================================
-    async function loadAllAdminData() {
-      populateTopFilters();
-      renderUnitsCrud();
-      renderBarbersCrud();
-      renderServicesCrud();
-      renderTimeSlotsCrud();
+    function applyShopSettingsToAdminUI(s) {
+      if (!s) return;
+      stateShopSettings = s;
+      if (s.name) {
+        document.title = `Painel ADM — ${s.name}`;
+        const parts = s.name.trim().split(' ');
+        const first = parts[0] || s.name;
+        const rest = parts.slice(1).join(' ');
+        const brandHtml = rest ? `${first}<span>${rest}</span>` : first;
+        const b1 = document.getElementById('admBrandTitle');
+        const b2 = document.getElementById('admMobileBrand');
+        if (b1) b1.innerHTML = brandHtml;
+        if (b2) b2.innerHTML = brandHtml;
+      }
+      if (s.accent_color) {
+        document.documentElement.style.setProperty('--accent-green', s.accent_color);
+      }
+      const logoEl = document.getElementById('admBrandLogo');
+      const previewEl = document.getElementById('cfgLogoPreview');
+      if (s.logo_url) {
+        if (logoEl) { logoEl.src = s.logo_url; logoEl.style.display = 'block'; }
+        if (previewEl) { previewEl.src = s.logo_url; previewEl.style.display = 'block'; }
+      } else {
+        if (logoEl) logoEl.style.display = 'none';
+        if (previewEl) previewEl.style.display = 'none';
+      }
 
+      const nameIn = document.getElementById('cfgShopName');
+      const waIn = document.getElementById('cfgShopWhatsapp');
+      const igIn = document.getElementById('cfgShopInstagram');
+      const addrIn = document.getElementById('cfgShopAddress');
+      const colIn = document.getElementById('cfgShopColor');
+      const colPick = document.getElementById('cfgShopColorPicker');
+      const logoIn = document.getElementById('cfgShopLogo');
+      if (nameIn) nameIn.value = s.name || '';
+      if (waIn) waIn.value = s.whatsapp || '';
+      if (igIn) igIn.value = s.instagram || '';
+      if (addrIn) addrIn.value = s.address || '';
+      if (colIn) colIn.value = s.accent_color || '#16794b';
+      if (colPick && s.accent_color) colPick.value = s.accent_color;
+      if (logoIn) logoIn.value = s.logo_url || '';
+    }
+
+    async function loadAllAdminData() {
       try {
-        const [uRes, bRes, sRes, tRes] = await Promise.all([
+        const [uRes, bRes, sRes, tRes, blkRes, cfgRes] = await Promise.all([
           apiFetch('/api/admin/units'),
           apiFetch('/api/admin/barbers'),
           apiFetch('/api/admin/services'),
-          apiFetch('/api/admin/time-slots')
+          apiFetch('/api/admin/time-slots'),
+          apiFetch('/api/admin/barber-blocks'),
+          apiFetch('/api/admin/settings')
         ]);
 
         if (uRes.ok) stateUnits = await uRes.json();
         if (bRes.ok) stateBarbers = await bRes.json();
         if (sRes.ok) stateServices = await sRes.json();
         if (tRes.ok) stateTimeSlots = await tRes.json();
+        if (blkRes.ok) stateBarberBlocks = await blkRes.json();
+        if (cfgRes.ok) {
+          const cfg = await cfgRes.json();
+          applyShopSettingsToAdminUI(cfg);
+        }
 
         populateTopFilters();
         renderUnitsCrud();
         renderBarbersCrud();
         renderServicesCrud();
         renderTimeSlotsCrud();
+        renderBarberBlocksCrud();
       } catch (err) {
-        console.warn('Usando cache local de unidades/barbeiros:', err);
+        console.warn('Erro ao carregar dados administrativos da API:', err);
       }
 
       await loadReportsAndAgenda();
@@ -2083,6 +2256,7 @@
     function populateTopFilters() {
       const currUnit = filterUnitSelect.value;
       const currBarber = filterBarberSelect.value;
+      const currService = filterServiceSelect ? filterServiceSelect.value : 'all';
       const currExpBarber = expBarberSelect ? expBarberSelect.value : 'all';
 
       filterUnitSelect.innerHTML = `<option value="all">Todas as Unidades</option>` +
@@ -2093,152 +2267,28 @@
         stateBarbers.map((b) => `<option value="${b.id}">${b.full_name}</option>`).join('');
       filterBarberSelect.value = currBarber || 'all';
 
+      if (filterServiceSelect) {
+        filterServiceSelect.innerHTML = `<option value="all">Todos os Serviços</option>` +
+          stateServices.map((s) => `<option value="${s.id}">${s.name}</option>`).join('');
+        filterServiceSelect.value = currService || 'all';
+      }
+
       if (expBarberSelect) {
         expBarberSelect.innerHTML = `<option value="all">Todas as agendas (Todos os Barbeiros)</option>` +
           stateBarbers.map((b) => `<option value="${b.id}">Agenda de ${b.short_name} (${b.unit_name || 'Unidade Saci'})</option>`).join('');
         expBarberSelect.value = currExpBarber || 'all';
       }
+
+      const pushBarberSel = document.getElementById('pushBarberTargetSelect');
+      if (pushBarberSel) {
+        const currPushTarget = pushBarberSel.value || 'owner';
+        pushBarberSel.innerHTML = `<option value="owner">Todas as agendas (Dono / Geral)</option>` +
+          stateBarbers.map((b) => `<option value="${b.id}">Somente agenda de ${b.full_name}</option>`).join('');
+        pushBarberSel.value = currPushTarget;
+      }
     }
 
     let stateExpedienteAppts = [];
-
-    function buildLocalReportData(startDate, endDate, unitId, barberId) {
-      const appts = stateDemoAppointments.filter((a) => {
-        if (a.status === 'cancelled') return false;
-        if (startDate && a.date_iso < startDate) return false;
-        if (endDate && a.date_iso > endDate) return false;
-        if (unitId && unitId !== 'all' && String(a.unit_id) !== String(unitId)) return false;
-        if (barberId && barberId !== 'all' && String(a.barber_id) !== String(barberId)) return false;
-        return true;
-      });
-
-      const finEntries = stateDemoFinancialEntries.filter((f) => {
-        if (startDate && f.date_iso < startDate) return false;
-        if (endDate && f.date_iso > endDate) return false;
-        if (unitId && unitId !== 'all' && String(f.unit_id) !== String(unitId)) return false;
-        return true;
-      });
-
-      const unitStatsMap = {};
-      stateUnits.forEach((u) => {
-        unitStatsMap[u.id] = {
-          unit_id: u.id,
-          unit_name: u.name,
-          manager_barber_id: u.manager_barber_id,
-          manager_name: u.manager_name || 'Sem gerente definido',
-          manager_bonus_pct: Number(u.manager_bonus_pct || 5),
-          appointments_count: 0,
-          gross_service_revenue: 0,
-          extra_income: 0,
-          expenses: 0,
-          barber_commissions: 0,
-          manager_bonus_amount: 0,
-          net_profit: 0
-        };
-      });
-
-      let totalServiceRevenue = 0;
-      let totalBarberCommissions = 0;
-      appts.forEach((a) => {
-        const price = Number(a.price || 0);
-        const comm = Number(a.commission_amount || 0);
-        totalServiceRevenue += price;
-        totalBarberCommissions += comm;
-        if (a.unit_id && unitStatsMap[a.unit_id]) {
-          unitStatsMap[a.unit_id].appointments_count += 1;
-          unitStatsMap[a.unit_id].gross_service_revenue += price;
-          unitStatsMap[a.unit_id].barber_commissions += comm;
-        }
-      });
-
-      let extraIncome = 0;
-      let totalExpenses = 0;
-      finEntries.forEach((f) => {
-        const amt = Number(f.amount || 0);
-        if (f.entry_type === 'income') {
-          extraIncome += amt;
-          if (f.unit_id && unitStatsMap[f.unit_id]) unitStatsMap[f.unit_id].extra_income += amt;
-        } else {
-          totalExpenses += amt;
-          if (f.unit_id && unitStatsMap[f.unit_id]) unitStatsMap[f.unit_id].expenses += amt;
-        }
-      });
-
-      let totalManagerBonuses = 0;
-      Object.values(unitStatsMap).forEach((us) => {
-        if (us.manager_barber_id && us.manager_bonus_pct > 0) {
-          us.manager_bonus_amount = Number(((us.gross_service_revenue * us.manager_bonus_pct) / 100).toFixed(2));
-          totalManagerBonuses += us.manager_bonus_amount;
-        }
-        us.net_profit = Number((us.gross_service_revenue + us.extra_income - us.barber_commissions - us.manager_bonus_amount - us.expenses).toFixed(2));
-      });
-
-      const barberStatsMap = {};
-      stateBarbers.forEach((b) => {
-        const managedUnits = stateUnits.filter((u) => Number(u.manager_barber_id) === Number(b.id));
-        const managerBonus = managedUnits.reduce((acc, u) => acc + (unitStatsMap[u.id] ? unitStatsMap[u.id].manager_bonus_amount : 0), 0);
-        barberStatsMap[b.id] = {
-          barber_id: b.id,
-          full_name: b.full_name,
-          short_name: b.short_name,
-          unit_name: b.unit_name || 'Todas as Unidades',
-          is_manager: b.is_manager || managedUnits.length > 0,
-          managed_units: managedUnits.map((u) => u.name),
-          commission_pct: Number(b.commission_pct || 50),
-          appointments_count: 0,
-          gross_produced: 0,
-          service_commission: 0,
-          manager_bonus: Number(managerBonus.toFixed(2)),
-          total_payout: Number(managerBonus.toFixed(2))
-        };
-      });
-
-      appts.forEach((a) => {
-        if (a.barber_id && barberStatsMap[a.barber_id]) {
-          const bs = barberStatsMap[a.barber_id];
-          bs.appointments_count += 1;
-          bs.gross_produced = Number((bs.gross_produced + Number(a.price || 0)).toFixed(2));
-          bs.service_commission = Number((bs.service_commission + Number(a.commission_amount || 0)).toFixed(2));
-          bs.total_payout = Number((bs.service_commission + bs.manager_bonus).toFixed(2));
-        }
-      });
-
-      const serviceBreakdown = {};
-      const paymentBreakdown = {};
-      appts.forEach((a) => {
-        const sName = a.service_name || 'Outros';
-        if (!serviceBreakdown[sName]) serviceBreakdown[sName] = { service_name: sName, count: 0, revenue: 0 };
-        serviceBreakdown[sName].count += 1;
-        serviceBreakdown[sName].revenue = Number((serviceBreakdown[sName].revenue + Number(a.price || 0)).toFixed(2));
-
-        const pMethod = a.payment_method || 'PIX';
-        if (!paymentBreakdown[pMethod]) paymentBreakdown[pMethod] = { payment_method: pMethod, count: 0, revenue: 0 };
-        paymentBreakdown[pMethod].count += 1;
-        paymentBreakdown[pMethod].revenue = Number((paymentBreakdown[pMethod].revenue + Number(a.price || 0)).toFixed(2));
-      });
-
-      const grossTotal = Number((totalServiceRevenue + extraIncome).toFixed(2));
-      const netProfit = Number((grossTotal - totalBarberCommissions - totalManagerBonuses - totalExpenses).toFixed(2));
-
-      return {
-        summary: {
-          appointments_count: appts.length,
-          service_revenue: Number(totalServiceRevenue.toFixed(2)),
-          extra_income: Number(extraIncome.toFixed(2)),
-          gross_total: grossTotal,
-          barber_commissions: Number(totalBarberCommissions.toFixed(2)),
-          manager_bonuses: Number(totalManagerBonuses.toFixed(2)),
-          expenses: Number(totalExpenses.toFixed(2)),
-          net_profit: netProfit
-        },
-        unitStats: Object.values(unitStatsMap),
-        barberStats: Object.values(barberStatsMap),
-        serviceBreakdown: Object.values(serviceBreakdown).sort((a, b) => b.revenue - a.revenue),
-        paymentBreakdown: Object.values(paymentBreakdown).sort((a, b) => b.revenue - a.revenue),
-        appointments: appts,
-        financialEntries: finEntries
-      };
-    }
 
     function applyReportDataToDOM(data) {
       lastReportData = data;
@@ -2250,11 +2300,11 @@
       document.getElementById('kpiExpenses').textContent = fmtBRL(data.summary.expenses);
       document.getElementById('kpiNetProfit').textContent = fmtBRL(data.summary.net_profit);
 
-      renderAppointmentsTable(data.appointments);
-      renderBarberCommissionsTable(data.barberStats);
-      renderFinancialEntriesTable(data.financialEntries);
-      renderUnitReportTable(data.unitStats);
-      renderBreakdowns(data.serviceBreakdown, data.paymentBreakdown);
+      renderAppointmentsTable(data.appointments || []);
+      renderBarberCommissionsTable(data.barberStats || []);
+      renderFinancialEntriesTable(data.financialEntries || []);
+      renderUnitReportTable(data.unitStats || []);
+      renderBreakdowns(data.serviceBreakdown || [], data.paymentBreakdown || []);
     }
 
     async function loadReportsAndAgenda() {
@@ -2268,29 +2318,29 @@
           start_date: filterStartDate.value,
           end_date: filterEndDate.value,
           unit_id: filterUnitSelect.value,
-          barber_id: filterBarberSelect.value
+          barber_id: filterBarberSelect.value,
+          service_id: filterServiceSelect ? filterServiceSelect.value : 'all'
         });
 
         const res = await apiFetch(`/api/admin/reports?${q.toString()}`);
         if (res.ok) {
           const data = await res.json();
-          if (data && data.appointments && data.appointments.length > 0) {
-            applyReportDataToDOM(data);
-            return;
-          }
+          applyReportDataToDOM(data);
+          return;
         }
       } catch (err) {
-        console.warn('Usando dados de demonstração locais para relatórios:', err);
+        console.warn('Erro ao carregar relatórios da API:', err);
       }
 
-      // Se a API não responder ou estiver vazia, exibe os agendamentos e financeiro locais imediatamente
-      const fallbackData = buildLocalReportData(
-        filterStartDate.value,
-        filterEndDate.value,
-        filterUnitSelect.value,
-        filterBarberSelect.value
-      );
-      applyReportDataToDOM(fallbackData);
+      applyReportDataToDOM({
+        summary: { appointments_count: 0, service_revenue: 0, extra_income: 0, gross_total: 0, barber_commissions: 0, manager_bonuses: 0, expenses: 0, net_profit: 0 },
+        unitStats: [],
+        barberStats: [],
+        serviceBreakdown: [],
+        paymentBreakdown: [],
+        appointments: [],
+        financialEntries: []
+      });
     }
 
     // =========================================================================
@@ -2324,7 +2374,8 @@
         const q = new URLSearchParams({
           start_date: selectedCalendarDateIso,
           end_date: selectedCalendarDateIso,
-          unit_id: filterUnitSelect.value
+          unit_id: filterUnitSelect.value,
+          barber_id: filterBarberSelect.value
         });
         const res = await apiFetch(`/api/admin/appointments?${q.toString()}`);
         if (res.ok) {
@@ -2332,18 +2383,12 @@
         }
       } catch (_) {}
 
-      if (!dayAppts || dayAppts.length === 0) {
-        dayAppts = stateDemoAppointments.filter((a) => {
-          if (a.date_iso !== selectedCalendarDateIso) return false;
-          if (filterUnitSelect.value !== 'all' && String(a.unit_id) !== String(filterUnitSelect.value)) return false;
-          return true;
-        });
-      }
       stateExpedienteAppts = dayAppts;
 
       const selectedExpBarber = expBarberSelect ? expBarberSelect.value : 'all';
       const visibleBarbers = stateBarbers.filter((b) => {
         if (selectedExpBarber !== 'all' && String(b.id) !== String(selectedExpBarber)) return false;
+        if (filterBarberSelect.value !== 'all' && String(b.id) !== String(filterBarberSelect.value)) return false;
         if (filterUnitSelect.value !== 'all' && String(b.unit_id) !== String(filterUnitSelect.value)) return false;
         return true;
       });
@@ -2464,10 +2509,10 @@
     document.getElementById('expPrevDayBtn')?.addEventListener('click', () => shiftExpedienteDay(-1));
     document.getElementById('expNextDayBtn')?.addEventListener('click', () => shiftExpedienteDay(1));
     document.getElementById('expTodayBtn')?.addEventListener('click', () => {
-      const today = new Date();
-      selectedCalendarDateIso = getLocalTodayIso();
-      currentCalYear = today.getFullYear();
-      currentCalMonth = today.getMonth();
+      const fz = getFortalezaNowParts();
+      selectedCalendarDateIso = fz.iso;
+      currentCalYear = fz.year;
+      currentCalMonth = fz.month;
       setPeriodRange('day');
       loadReportsAndAgenda();
     });
@@ -2504,15 +2549,6 @@
         if (res.ok) monthAppts = await res.json();
       } catch (_) {}
 
-      if (!monthAppts || monthAppts.length === 0) {
-        monthAppts = stateDemoAppointments.filter((a) => {
-          if (a.date_iso < mStart || a.date_iso > mEnd) return false;
-          if (filterUnitSelect.value !== 'all' && String(a.unit_id) !== String(filterUnitSelect.value)) return false;
-          if (filterBarberSelect.value !== 'all' && String(a.barber_id) !== String(filterBarberSelect.value)) return false;
-          return true;
-        });
-      }
-
       const byDate = {};
       monthAppts.forEach((a) => {
         const d = a.date_iso;
@@ -2535,7 +2571,8 @@
         const iso = `${currentCalYear}-${String(currentCalMonth + 1).padStart(2, '0')}-${dayStr}`;
         const list = byDate[iso] || [];
         const activeAppts = list.filter((x) => x.status !== 'cancelled');
-        const dayRev = activeAppts.reduce((acc, x) => acc + Number(x.price || 0), 0);
+        const completedAppts = list.filter((x) => x.status === 'completed');
+        const dayRev = completedAppts.reduce((acc, x) => acc + Number(x.price || 0), 0);
         const isToday = iso === todayIso;
 
         const box = document.createElement('div');
@@ -2546,15 +2583,15 @@
           <div class="cal-day-box__top">
             <span class="cal-day-num-desktop">Dia ${dayStr}${isToday ? ' (Hoje)' : ''}</span>
             <span class="cal-day-num-mobile">${dayStr}</span>
-            ${dayRev > 0 ? `<span class="cal-day-box__rev">${fmtBRL(dayRev)}</span>` : `<span class="cal-day-free-label" style="font-size:11px;color:#b5b3ac;">Livre</span>`}
+            ${dayRev > 0 ? `<span class="cal-day-box__rev">${fmtBRL(dayRev)}</span>` : `<span class="cal-day-free-label" style="font-size:11px;color:#b5b3ac;">${activeAppts.length ? activeAppts.length + ' agend.' : 'Livre'}</span>`}
           </div>
           ${activeAppts.length > 0 ? `<span class="cal-mobile-count-dot">${activeAppts.length}x</span>` : ''}
-          ${list.slice(0, 3).map((a) => `
+          ${activeAppts.slice(0, 3).map((a) => `
             <div class="cal-appt-chip ${a.status}">
               <strong>${a.appointment_time}</strong> ${a.client_name} · ${a.barber_name.split(' ')[0]}
             </div>
           `).join('')}
-          ${list.length > 3 ? `<div class="cal-more-label" style="font-size:11px;font-weight:700;color:var(--text-secondary);">+ ${list.length - 3} mais...</div>` : ''}
+          ${activeAppts.length > 3 ? `<div class="cal-more-label" style="font-size:11px;font-weight:700;color:var(--text-secondary);">+ ${activeAppts.length - 3} mais...</div>` : ''}
         `;
         box.addEventListener('click', () => {
           selectedCalendarDateIso = iso;
@@ -2586,10 +2623,10 @@
     });
 
     document.getElementById('calTodayBtn').addEventListener('click', () => {
-      const now = new Date();
-      currentCalYear = now.getFullYear();
-      currentCalMonth = now.getMonth();
-      selectedCalendarDateIso = now.toISOString().slice(0, 10);
+      const fz = getFortalezaNowParts();
+      currentCalYear = fz.year;
+      currentCalMonth = fz.month;
+      selectedCalendarDateIso = fz.iso;
       setPeriodRange('day');
       loadReportsAndAgenda();
     });
@@ -2597,6 +2634,35 @@
     // =========================================================================
     // TABELAS DE AGENDAMENTOS, COMISSÕES E FINANCEIRO (TUDO COM BOTÃO EDITAR)
     // =========================================================================
+    function normalizeWhatsAppDigits(rawPhone) {
+      const digits = String(rawPhone || '').replace(/\D/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('55') && digits.length >= 12) return digits;
+      return `55${digits}`;
+    }
+
+    function openClientWhatsAppReminder(apptId) {
+      const allKnownAppts = [
+        ...(lastReportData?.appointments || []),
+        ...(stateExpedienteAppts || [])
+      ];
+      const a = allKnownAppts.find((x) => Number(x.id) === Number(apptId));
+      if (!a) return;
+      const phone = normalizeWhatsAppDigits(a.client_phone);
+      if (!phone) {
+        alert('Este cliente não possui telefone/WhatsApp cadastrado no agendamento.');
+        return;
+      }
+      const shopName = stateShopSettings?.name || 'Barbearia';
+      const msg = `Olá, *${a.client_name}*! Passando para confirmar seu agendamento na *${shopName}*:\n` +
+        `• *Data e Hora:* ${fmtDateBR(a.date_iso)} às ${a.appointment_time}\n` +
+        `• *Serviço:* ${a.service_name} (${fmtBRL(a.price)})\n` +
+        `• *Barbeiro:* ${a.barber_name}\n` +
+        `• *Unidade:* ${a.unit_name}\n` +
+        `Tudo confirmado por aí?`;
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+    }
+
     function renderAppointmentsTable(appointments) {
       const tbody = document.getElementById('appointmentsTableBody');
       if (!appointments.length) {
@@ -2622,7 +2688,8 @@
           <td>${a.payment_method || 'PIX'}</td>
           <td>${statusLabels[a.status] || a.status}</td>
           <td>
-            <div style="display:flex;gap:6px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn-outline" style="color:var(--accent-green);border-color:rgba(22,121,75,0.35);" onclick="openClientWhatsAppReminder(${a.id})" title="Chamar cliente no WhatsApp">💬 WhatsApp</button>
               <button type="button" class="btn-outline" onclick="openEditAppointmentModal(${a.id})">Editar</button>
               <button type="button" class="btn-danger" onclick="deleteAppointment(${a.id})">✕</button>
             </div>
@@ -2734,6 +2801,10 @@
     // =========================================================================
     function renderUnitsCrud() {
       const grid = document.getElementById('unitsCrudGrid');
+      if (!stateUnits.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:24px;">Nenhuma unidade cadastrada. Clique em "+ Nova Unidade" para adicionar.</div>`;
+        return;
+      }
       grid.innerHTML = stateUnits.map((u) => `
         <div class="crud-item-card">
           <div>
@@ -2757,6 +2828,10 @@
 
     function renderBarbersCrud() {
       const grid = document.getElementById('barbersCrudGrid');
+      if (!stateBarbers.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:24px;">Nenhum barbeiro cadastrado. Clique em "+ Novo Barbeiro" para adicionar.</div>`;
+        return;
+      }
       grid.innerHTML = stateBarbers.map((b) => `
         <div class="crud-item-card">
           <div>
@@ -2768,12 +2843,14 @@
                 <div style="display:flex;gap:6px;margin-top:5px;flex-wrap:wrap;">
                   <span class="badge badge-completed">Comissão: ${Number(b.commission_pct)}%</span>
                   ${b.is_manager ? '<span class="badge badge-manager">★ Barbeiro Gerente</span>' : ''}
+                  ${b.phone ? `<span class="badge badge-confirmed">📱 ${b.phone}</span>` : ''}
                 </div>
               </div>
             </div>
             <p style="font-size:12.5px;color:var(--text-secondary);margin-top:10px;line-height:1.45;">${b.bio || ''}</p>
           </div>
-          <div style="display:flex;gap:8px;justify-content:flex-end;">
+          <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+            <button type="button" class="btn-outline" onclick="copyBarberDirectLink('${b.slug || b.short_name.toLowerCase()}')" title="Copiar link direto da agenda deste barbeiro">🔗 Copiar Link</button>
             <button type="button" class="btn-outline" onclick="openBarberModal(${b.id})">Editar / Foto / Comissão</button>
             <button type="button" class="btn-danger" onclick="deleteBarber(${b.id})">Excluir</button>
           </div>
@@ -2783,6 +2860,10 @@
 
     function renderServicesCrud() {
       const tbody = document.getElementById('servicesCrudTableBody');
+      if (!stateServices.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px;">Nenhum serviço cadastrado.</td></tr>`;
+        return;
+      }
       tbody.innerHTML = stateServices.map((s) => `
         <tr>
           <td><strong>${s.name}</strong></td>
@@ -2801,6 +2882,10 @@
 
     function renderTimeSlotsCrud() {
       const tbody = document.getElementById('timeSlotsCrudTableBody');
+      if (!stateTimeSlots.length) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:20px;">Nenhum horário cadastrado.</td></tr>`;
+        return;
+      }
       tbody.innerHTML = stateTimeSlots.map((t) => `
         <tr>
           <td><strong>${t.slot_time}</strong></td>
@@ -2877,8 +2962,7 @@
     function openEditAppointmentModal(apptId = null, prefill = null) {
       const allKnownAppts = [
         ...(lastReportData?.appointments || []),
-        ...(stateExpedienteAppts || []),
-        ...(stateDemoAppointments || [])
+        ...(stateExpedienteAppts || [])
       ];
       const appt = apptId
         ? allKnownAppts.find((a) => Number(a.id) === Number(apptId))
@@ -2961,6 +3045,7 @@
           const uSel = document.getElementById('mApptUnit');
           const bSel = document.getElementById('mApptBarber');
           const sSel = document.getElementById('mApptService');
+          const sOpt = sSel.options[sSel.selectedIndex];
           const payload = {
             client_name: document.getElementById('mApptClient').value,
             client_phone: document.getElementById('mApptPhone').value,
@@ -2969,7 +3054,8 @@
             barber_id: Number(bSel.value),
             barber_name: bSel.options[bSel.selectedIndex].text.split(' (')[0],
             service_id: Number(sSel.value),
-            service_name: sSel.options[sSel.selectedIndex].text.split(' — ')[0],
+            service_name: sOpt.text.split(' — ')[0],
+            duration_min: Number(sOpt.dataset.dur || 30),
             appointment_date: document.getElementById('mApptDate').value,
             appointment_time: document.getElementById('mApptTime').value,
             price: Number(document.getElementById('mApptPrice').value),
@@ -2977,26 +3063,21 @@
             payment_method: document.getElementById('mApptPay').value,
             status: document.getElementById('mApptStatus').value
           };
-          try {
-            await apiFetch(appt ? `/api/admin/appointments/${appt.id}` : '/api/admin/appointments', {
-              method: appt ? 'PUT' : 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(payload)
-            });
-          } catch (_) {}
-          const commAmt = Number(((payload.price * payload.commission_pct) / 100).toFixed(2));
-          if (appt) {
-            const idx = stateDemoAppointments.findIndex((x) => Number(x.id) === Number(appt.id));
-            if (idx >= 0) {
-              stateDemoAppointments[idx] = { ...stateDemoAppointments[idx], ...payload, date_iso: payload.appointment_date, commission_amount: commAmt };
-            }
-          } else {
-            stateDemoAppointments.unshift({
-              id: Date.now(),
-              ...payload,
-              date_iso: payload.appointment_date,
-              commission_amount: commAmt
-            });
+          const res = await apiFetch(appt ? `/api/admin/appointments/${appt.id}` : '/api/admin/appointments', {
+            method: appt ? 'PUT' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (res.status === 409) {
+            const errData = await res.json().catch(() => ({}));
+            alert(errData.error || 'Este horário acabou de ser ocupado para este barbeiro.');
+            await loadReportsAndAgenda();
+            return;
+          }
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            alert(errData.error || 'Erro ao salvar agendamento.');
+            return;
           }
           closeModal();
           await loadReportsAndAgenda();
@@ -3009,10 +3090,7 @@
 
     async function deleteAppointment(id) {
       if (!confirm('Deseja excluir este agendamento?')) return;
-      try {
-        await apiFetch(`/api/admin/appointments/${id}`, { method: 'DELETE' });
-      } catch (_) {}
-      stateDemoAppointments = stateDemoAppointments.filter((x) => Number(x.id) !== Number(id));
+      await apiFetch(`/api/admin/appointments/${id}`, { method: 'DELETE' });
       await loadReportsAndAgenda();
     }
 
@@ -3048,7 +3126,7 @@
           </div>
           <div class="form-group">
             <label>Data</label>
-            <input type="date" id="mFinDate" value="${f ? f.date_iso : new Date().toISOString().slice(0, 10)}" required />
+            <input type="date" id="mFinDate" value="${f ? f.date_iso : getLocalTodayIso()}" required />
           </div>
           <div class="form-group">
             <label>Unidade</label>
@@ -3073,26 +3151,15 @@
             unit_id: Number(document.getElementById('mFinUnit').value),
             payment_method: document.getElementById('mFinPay').value
           };
-          try {
-            await apiFetch(f ? `/api/admin/financial-entries/${f.id}` : '/api/admin/financial-entries', {
-              method: f ? 'PUT' : 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(finPayload)
-            });
-          } catch (_) {}
-          const unitObj = stateUnits.find((u) => Number(u.id) === finPayload.unit_id);
-          if (f) {
-            const idx = stateDemoFinancialEntries.findIndex((x) => Number(x.id) === Number(f.id));
-            if (idx >= 0) {
-              stateDemoFinancialEntries[idx] = { ...stateDemoFinancialEntries[idx], ...finPayload, date_iso: finPayload.entry_date, unit_name: unitObj ? unitObj.name : 'Geral' };
-            }
-          } else {
-            stateDemoFinancialEntries.unshift({
-              id: Date.now(),
-              ...finPayload,
-              date_iso: finPayload.entry_date,
-              unit_name: unitObj ? unitObj.name : 'Geral'
-            });
+          const res = await apiFetch(f ? `/api/admin/financial-entries/${f.id}` : '/api/admin/financial-entries', {
+            method: f ? 'PUT' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(finPayload)
+          });
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            alert(errData.error || 'Erro ao salvar lançamento financeiro.');
+            return;
           }
           closeModal();
           await loadReportsAndAgenda();
@@ -3104,10 +3171,7 @@
 
     async function deleteFinancialEntry(id) {
       if (!confirm('Excluir este lançamento financeiro?')) return;
-      try {
-        await apiFetch(`/api/admin/financial-entries/${id}`, { method: 'DELETE' });
-      } catch (_) {}
-      stateDemoFinancialEntries = stateDemoFinancialEntries.filter((x) => Number(x.id) !== Number(id));
+      await apiFetch(`/api/admin/financial-entries/${id}`, { method: 'DELETE' });
       await loadReportsAndAgenda();
     }
 
@@ -3196,6 +3260,14 @@
             <input type="text" id="mBarbShort" value="${b ? b.short_name : ''}" required placeholder="Ex.: Matheus" />
           </div>
           <div class="form-group">
+            <label>Slug do Link Direto (/b/slug)</label>
+            <input type="text" id="mBarbSlug" value="${b ? (b.slug || b.short_name.toLowerCase()) : ''}" placeholder="Ex.: matheus" />
+          </div>
+          <div class="form-group">
+            <label>WhatsApp do Barbeiro</label>
+            <input type="text" id="mBarbPhone" value="${b ? (b.phone || '') : ''}" placeholder="(86) 99999-9999" />
+          </div>
+          <div class="form-group">
             <label>Especialidade / Título</label>
             <input type="text" id="mBarbRank" value="${b ? b.rank : 'Especialista em Degradê'}" required />
           </div>
@@ -3231,6 +3303,8 @@
           const payload = {
             full_name: document.getElementById('mBarbFull').value,
             short_name: document.getElementById('mBarbShort').value,
+            slug: document.getElementById('mBarbSlug').value.trim(),
+            phone: document.getElementById('mBarbPhone').value.trim(),
             rank: document.getElementById('mBarbRank').value,
             unit_id: Number(document.getElementById('mBarbUnit').value),
             commission_pct: Number(document.getElementById('mBarbComm').value),
@@ -3239,11 +3313,16 @@
             image_url: document.getElementById('mBarbImg').value,
             active: true
           };
-          await apiFetch(b ? `/api/admin/barbers/${b.id}` : '/api/admin/barbers', {
+          const res = await apiFetch(b ? `/api/admin/barbers/${b.id}` : '/api/admin/barbers', {
             method: b ? 'PUT' : 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
           });
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            alert(errData.error || 'Erro ao salvar barbeiro.');
+            return;
+          }
           closeModal();
           await loadAllAdminData();
         }
@@ -3365,6 +3444,139 @@
       await loadAllAdminData();
     }
 
+    // 7. Folgas e Bloqueios por Barbeiro (BLOCO 5) + Link Direto (BLOCO 6) + Configurações (BLOCO 7)
+    function copyBarberDirectLink(slug) {
+      const cleanSlug = String(slug || '').trim().toLowerCase();
+      const url = `${window.location.origin}/b/${encodeURIComponent(cleanSlug)}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => {
+          alert(`Link direto copiado!\n\n${url}`);
+        }).catch(() => {
+          prompt('Copie o link direto do barbeiro:', url);
+        });
+      } else {
+        prompt('Copie o link direto do barbeiro:', url);
+      }
+    }
+
+    function renderBarberBlocksCrud() {
+      const tbody = document.getElementById('barberBlocksTableBody');
+      if (!tbody) return;
+      if (!stateBarberBlocks.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px;">Nenhuma folga ou bloqueio registrado.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = stateBarberBlocks.map((bb) => `
+        <tr>
+          <td><strong>${fmtDateBR(bb.date_iso)}</strong></td>
+          <td><strong>${bb.barber_name || ''}</strong></td>
+          <td>
+            ${(!bb.start_time || !bb.end_time)
+              ? '<span class="badge badge-cancelled">Dia Inteiro</span>'
+              : `<span class="badge badge-confirmed">${bb.start_time} às ${bb.end_time}</span>`}
+          </td>
+          <td>${bb.reason || 'Folga / Indisponível'}</td>
+          <td>
+            <button type="button" class="btn-danger" onclick="deleteBarberBlock(${bb.id})">Excluir ✕</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openBarberBlockModal() {
+      openModal(
+        'Novo Bloqueio / Folga de Barbeiro',
+        `
+          <div class="form-group">
+            <label>Barbeiro</label>
+            <select id="mBlkBarber" required>
+              ${stateBarbers.map((b) => `<option value="${b.id}">${b.full_name}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Data do Bloqueio</label>
+            <input type="date" id="mBlkDate" value="${selectedCalendarDateIso || getLocalTodayIso()}" required />
+          </div>
+          <div class="form-group">
+            <label>Início (deixe vazio para Dia Inteiro)</label>
+            <select id="mBlkStart">
+              <option value="">-- Dia Inteiro --</option>
+              ${stateTimeSlots.map((t) => `<option value="${t.slot_time}">${t.slot_time}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Fim (deixe vazio para Dia Inteiro)</label>
+            <select id="mBlkEnd">
+              <option value="">-- Dia Inteiro --</option>
+              ${stateTimeSlots.map((t) => `<option value="${t.slot_time}">${t.slot_time}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group full">
+            <label>Motivo / Observação</label>
+            <input type="text" id="mBlkReason" value="Folga / Indisponível" required placeholder="Ex.: Folga semanal, consulta médica, feriado" />
+          </div>
+        `,
+        async () => {
+          const payload = {
+            barber_id: Number(document.getElementById('mBlkBarber').value),
+            block_date: document.getElementById('mBlkDate').value,
+            start_time: document.getElementById('mBlkStart').value || null,
+            end_time: document.getElementById('mBlkEnd').value || null,
+            reason: document.getElementById('mBlkReason').value.trim() || 'Folga / Indisponível'
+          };
+          const res = await apiFetch('/api/admin/barber-blocks', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            alert(errData.error || 'Erro ao criar bloqueio.');
+            return;
+          }
+          closeModal();
+          await loadAllAdminData();
+        }
+      );
+    }
+
+    document.getElementById('newBarberBlockBtn')?.addEventListener('click', openBarberBlockModal);
+
+    async function deleteBarberBlock(id) {
+      if (!confirm('Deseja remover este bloqueio/folga?')) return;
+      await apiFetch(`/api/admin/barber-blocks/${id}`, { method: 'DELETE' });
+      await loadAllAdminData();
+    }
+
+    document.getElementById('shopSettingsForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const feedback = document.getElementById('cfgSaveFeedback');
+      if (feedback) feedback.textContent = 'Salvando...';
+      const payload = {
+        name: document.getElementById('cfgShopName').value.trim(),
+        whatsapp: document.getElementById('cfgShopWhatsapp').value.trim(),
+        instagram: document.getElementById('cfgShopInstagram').value.trim(),
+        address: document.getElementById('cfgShopAddress').value.trim(),
+        accent_color: document.getElementById('cfgShopColor').value.trim() || '#16794b',
+        logo_url: document.getElementById('cfgShopLogo').value.trim()
+      };
+      const res = await apiFetch('/api/admin/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        const updated = await res.json();
+        applyShopSettingsToAdminUI(updated);
+        if (feedback) {
+          feedback.textContent = '✓ Configurações salvas!';
+          setTimeout(() => { feedback.textContent = ''; }, 3000);
+        }
+      } else {
+        if (feedback) feedback.textContent = 'Erro ao salvar configurações.';
+      }
+    });
+
     // =========================================================================
     // EXPORTAÇÃO COMPLETA EM PDF (ABRE DIREITO EM NOVA ABA + PERMITE BAIXAR)
     // =========================================================================
@@ -3406,11 +3618,12 @@
       const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
 
       // Cabeçalho elegante escuro
+      const shopTitleUpper = (stateShopSettings?.name || 'BARBEARIA').toUpperCase();
       doc.setFillColor(20, 20, 19);
       doc.rect(0, 0, 297, 26, 'F');
       doc.setTextColor(255, 255, 255);
       doc.setFontSize(16);
-      doc.text('STUDIO BARBEARIA — RELATORIO FINANCEIRO E AGENDA', 14, 12);
+      doc.text(`${shopTitleUpper} — RELATORIO FINANCEIRO E AGENDA`, 14, 12);
       doc.setFontSize(9.5);
       doc.setTextColor(212, 167, 44);
       doc.text(
@@ -3504,7 +3717,8 @@
         headStyles: { fillColor: [87, 86, 82] }
       });
 
-      const fileName = `relatorio-studio-barbearia-${filterStartDate.value || 'atual'}.pdf`;
+      const safeShopSlug = (stateShopSettings?.name || 'barbearia').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const fileName = `relatorio-${safeShopSlug}-${filterStartDate.value || 'atual'}.pdf`;
 
       // Abre diretamente o PDF em uma nova aba para visualização imediata no celular/PC
       try {
@@ -3522,8 +3736,224 @@
     document.getElementById('exportPdfTopBtn').addEventListener('click', exportReportToPDF);
     document.getElementById('exportFullPdfBtn').addEventListener('click', exportReportToPDF);
 
+    // =========================================================================
+    // BLOCO 4: PWA + BOTÃO DE INSTALAR (ANDROID/DESKTOP + INSTRUÇÕES iOS)
+    // =========================================================================
+    let deferredAdminInstallPrompt = null;
+    const installTopBtn = document.getElementById('installPwaTopBtn');
+    const installSideBtn = document.getElementById('installPwaSidebarBtn');
+
+    function isStandaloneMode() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function isIosSafari() {
+      const ua = window.navigator.userAgent || '';
+      const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      return isIOS && !isStandaloneMode();
+    }
+
+    function showInstallButtons() {
+      if (isStandaloneMode()) {
+        if (installTopBtn) installTopBtn.style.display = 'none';
+        if (installSideBtn) installSideBtn.style.display = 'none';
+        return;
+      }
+      if (installTopBtn) installTopBtn.style.display = 'inline-flex';
+      if (installSideBtn) installSideBtn.style.display = 'flex';
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredAdminInstallPrompt = e;
+      showInstallButtons();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredAdminInstallPrompt = null;
+      if (installTopBtn) installTopBtn.style.display = 'none';
+      if (installSideBtn) installSideBtn.style.display = 'none';
+    });
+
+    if (isIosSafari()) {
+      showInstallButtons();
+    }
+
+    async function handleInstallAdminPwa() {
+      if (deferredAdminInstallPrompt) {
+        deferredAdminInstallPrompt.prompt();
+        await deferredAdminInstallPrompt.userChoice.catch(() => {});
+        deferredAdminInstallPrompt = null;
+        return;
+      }
+      if (isIosSafari()) {
+        openModal(
+          '📲 Instalar Painel no iPhone / iPad',
+          `
+            <div class="form-group full" style="font-size:14px;line-height:1.55;color:var(--text-primary);">
+              <p>Para instalar o painel administrativo como aplicativo no seu iPhone:</p>
+              <ol style="margin:12px 0 12px 20px;display:flex;flex-direction:column;gap:8px;">
+                <li>Toque no ícone <strong>Compartilhar</strong> (quadrado com seta para cima) na barra do Safari.</li>
+                <li>Role para baixo e toque em <strong>Adicionar à Tela de Início</strong>.</li>
+                <li>Toque em <strong>Adicionar</strong> no canto superior direito.</li>
+              </ol>
+              <p style="font-size:12.5px;color:var(--text-secondary);">Depois de instalado na Tela de Início, você também poderá ativar as notificações push (iOS 16.4+).</p>
+            </div>
+          `,
+          async () => { closeModal(); }
+        );
+      }
+    }
+
+    installTopBtn?.addEventListener('click', handleInstallAdminPwa);
+    installSideBtn?.addEventListener('click', handleInstallAdminPwa);
+
+    // =========================================================================
+    // BLOCO 5: SERVICE WORKER + NOTIFICAÇÕES WEB PUSH (VAPID)
+    // =========================================================================
+    let swRegistration = null;
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const rawData = window.atob(base64);
+      const outputArray = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; ++i) {
+        outputArray[i] = rawData.charCodeAt(i);
+      }
+      return outputArray;
+    }
+
+    async function updatePushUiState() {
+      const badge = document.getElementById('pushStatusBadge');
+      const btn = document.getElementById('togglePushBtn');
+      if (!badge || !btn) return;
+
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+        badge.className = 'badge badge-cancelled';
+        badge.textContent = 'Não suportado neste navegador';
+        btn.disabled = true;
+        btn.textContent = 'Push indisponível neste navegador';
+        return;
+      }
+
+      if (Notification.permission === 'denied') {
+        badge.className = 'badge badge-cancelled';
+        badge.textContent = 'Bloqueado nas permissões do navegador';
+        btn.disabled = false;
+        btn.textContent = 'Permissão bloqueada (verifique o cadeado da barra)';
+        return;
+      }
+
+      try {
+        swRegistration = await navigator.serviceWorker.ready;
+        const sub = await swRegistration.pushManager.getSubscription();
+        if (sub) {
+          badge.className = 'badge badge-completed';
+          badge.textContent = '● Ativo neste aparelho';
+          btn.textContent = '🔕 Desativar Notificações neste Aparelho';
+        } else {
+          badge.className = 'badge badge-confirmed';
+          badge.textContent = 'Inativo';
+          btn.textContent = '🔔 Ativar Notificações neste Aparelho';
+        }
+      } catch (_) {
+        badge.className = 'badge badge-confirmed';
+        badge.textContent = 'Inativo';
+      }
+    }
+
+    async function toggleWebPushSubscription() {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+        alert('Seu navegador não suporta Web Push. No iPhone, adicione o app à Tela de Início primeiro.');
+        return;
+      }
+      const btn = document.getElementById('togglePushBtn');
+      if (btn) btn.disabled = true;
+
+      try {
+        swRegistration = await navigator.serviceWorker.ready;
+        const existingSub = await swRegistration.pushManager.getSubscription();
+
+        if (existingSub) {
+          await apiFetch('/api/admin/push/unsubscribe', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ endpoint: existingSub.endpoint })
+          }).catch(() => {});
+          await existingSub.unsubscribe().catch(() => {});
+          await updatePushUiState();
+          if (btn) btn.disabled = false;
+          return;
+        }
+
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') {
+          await updatePushUiState();
+          if (btn) btn.disabled = false;
+          return;
+        }
+
+        const keyRes = await fetch(`${API_BASE}/api/public/vapid-public-key`);
+        const { publicKey } = await keyRes.json();
+        if (!publicKey) {
+          alert('Chave VAPID_PUBLIC_KEY não configurada no servidor.');
+          if (btn) btn.disabled = false;
+          return;
+        }
+
+        const newSub = await swRegistration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(publicKey)
+        });
+
+        const barberTarget = document.getElementById('pushBarberTargetSelect')?.value || 'owner';
+        const subRes = await apiFetch('/api/admin/push/subscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            subscription: newSub.toJSON(),
+            barber_id: barberTarget === 'owner' ? null : Number(barberTarget)
+          })
+        });
+
+        if (!subRes.ok) {
+          throw new Error('Falha ao salvar assinatura no servidor.');
+        }
+
+        await updatePushUiState();
+      } catch (err) {
+        alert('Não foi possível ativar as notificações: ' + (err.message || err));
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    document.getElementById('togglePushBtn')?.addEventListener('click', toggleWebPushSubscription);
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').then(() => {
+        updatePushUiState();
+      }).catch(() => {});
+    }
+
+    // Se veio de um clique de notificação push (?date=YYYY-MM-DD), abre naquela data
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('date')) {
+      selectedCalendarDateIso = urlParams.get('date').slice(0, 10);
+      const [y, m] = selectedCalendarDateIso.split('-').map(Number);
+      if (y && m) {
+        currentCalYear = y;
+        currentCalMonth = m - 1;
+      }
+    }
+
     // Inicialização
     setPeriodRange('month');
+    if (urlParams.get('date')) {
+      filterStartDate.value = selectedCalendarDateIso;
+      filterEndDate.value = selectedCalendarDateIso;
+    }
     loadAllAdminData();
   </script>
 </body>

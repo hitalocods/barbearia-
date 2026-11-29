@@ -2,6 +2,12 @@
   "version": 2,
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index.js" },
-    { "source": "/admin", "destination": "/admin.html" }
+    { "source": "/manifest.webmanifest", "destination": "/api/index.js" },
+    { "source": "/admin.webmanifest", "destination": "/api/index.js" },
+    { "source": "/admin", "destination": "/api/index.js" },
+    { "source": "/admin.html", "destination": "/api/index.js" },
+    { "source": "/login", "destination": "/api/index.js" },
+    { "source": "/login.html", "destination": "/api/index.js" },
+    { "source": "/b/(.*)", "destination": "/api/index.js" }
   ]
 }

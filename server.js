@@ -2,16 +2,178 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const crypto = require('crypto');
 const multer = require('multer');
 const { Pool } = require('pg');
 const { put } = require('@vercel/blob');
+const webpush = require('web-push');
+
+if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
+  try {
+    webpush.setVapidDetails(
+      process.env.VAPID_SUBJECT || 'mailto:admin@studiobarbearia.com',
+      process.env.VAPID_PUBLIC_KEY,
+      process.env.VAPID_PRIVATE_KEY
+    );
+  } catch (err) {
+    console.warn('VAPID setup warning:', err.message);
+  }
+}
 
 const app = express();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 
-app.use(cors());
+app.use(cors({ origin: true, credentials: true }));
 app.use(express.json({ limit: '10mb' }));
-app.use(express.static(path.join(__dirname)));
+
+// =========================================================================
+// AUTENTICAÇÃO STATELESS (HMAC + COOKIE HTTPONLY + RATE LIMIT)
+// =========================================================================
+const AUTH_COOKIE_NAME = 'barbearia_admin_token';
+const TOKEN_TTL_MS = 12 * 60 * 60 * 1000; // 12 horas
+const loginAttemptsMap = new Map();
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_MAX_ATTEMPTS = 8;
+
+function getAuthSecret() {
+  return process.env.AUTH_SECRET || 'studio-barbearia-hmac-secret-key-2026';
+}
+
+function getAdminPassword() {
+  return process.env.ADMIN_PASSWORD || 'admin123';
+}
+
+function createSignedAdminToken() {
+  const payload = Buffer.from(JSON.stringify({
+    role: 'admin',
+    exp: Date.now() + TOKEN_TTL_MS
+  })).toString('base64url');
+  const sig = crypto.createHmac('sha256', getAuthSecret()).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifySignedAdminToken(token) {
+  if (!token || typeof token !== 'string' || !token.includes('.')) return false;
+  const [payload, sig] = token.split('.');
+  if (!payload || !sig) return false;
+  const expectedSig = crypto.createHmac('sha256', getAuthSecret()).update(payload).digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return false;
+  try {
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (!data || data.role !== 'admin' || typeof data.exp !== 'number') return false;
+    return data.exp > Date.now();
+  } catch (_) {
+    return false;
+  }
+}
+
+function parseCookies(req) {
+  const header = req.headers.cookie;
+  const out = {};
+  if (!header) return out;
+  header.split(';').forEach((part) => {
+    const idx = part.indexOf('=');
+    if (idx > 0) {
+      const k = part.slice(0, idx).trim();
+      const v = decodeURIComponent(part.slice(idx + 1).trim());
+      out[k] = v;
+    }
+  });
+  return out;
+}
+
+function extractTokenFromReq(req) {
+  const cookies = parseCookies(req);
+  if (cookies[AUTH_COOKIE_NAME]) return cookies[AUTH_COOKIE_NAME];
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    return authHeader.slice(7).trim();
+  }
+  return null;
+}
+
+function requireAdminApiAuth(req, res, next) {
+  const token = extractTokenFromReq(req);
+  if (!verifySignedAdminToken(token)) {
+    return res.status(401).json({ error: 'Não autorizado. Faça login para acessar o painel administrativo.' });
+  }
+  next();
+}
+
+function buildCookieHeader(token, maxAgeSec) {
+  const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+  const parts = [
+    `${AUTH_COOKIE_NAME}=${encodeURIComponent(token)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    `Max-Age=${maxAgeSec}`
+  ];
+  if (isProd) parts.push('Secure');
+  return parts.join('; ');
+}
+
+app.get(['/login', '/login.html'], (req, res) => {
+  res.sendFile(path.join(__dirname, 'login.html'));
+});
+
+app.get(['/admin', '/admin.html'], (req, res) => {
+  const token = extractTokenFromReq(req);
+  if (!verifySignedAdminToken(token)) {
+    return res.redirect('/login');
+  }
+  res.sendFile(path.join(__dirname, 'admin.html'));
+});
+
+app.post('/api/auth/login', (req, res) => {
+  const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'local').toString().split(',')[0].trim();
+  const now = Date.now();
+  const record = loginAttemptsMap.get(ip);
+  if (record && now < record.resetAt && record.count >= LOGIN_MAX_ATTEMPTS) {
+    const waitMin = Math.ceil((record.resetAt - now) / 60000);
+    return res.status(429).json({ error: `Muitas tentativas de login. Aguarde ${waitMin} min e tente novamente.` });
+  }
+
+  const { password } = req.body || {};
+  const expectedPassword = getAdminPassword();
+  const passStr = String(password || '');
+  const passBuf = Buffer.from(passStr);
+  const expBuf = Buffer.from(expectedPassword);
+  const isMatch = passBuf.length === expBuf.length && crypto.timingSafeEqual(passBuf, expBuf);
+
+  if (!isMatch) {
+    const prev = (record && now < record.resetAt) ? record : { count: 0, resetAt: now + LOGIN_WINDOW_MS };
+    prev.count += 1;
+    loginAttemptsMap.set(ip, prev);
+    return res.status(401).json({ error: 'Senha incorreta.' });
+  }
+
+  loginAttemptsMap.delete(ip);
+  const token = createSignedAdminToken();
+  res.setHeader('Set-Cookie', buildCookieHeader(token, Math.floor(TOKEN_TTL_MS / 1000)));
+  res.json({ ok: true, token });
+});
+
+app.post('/api/auth/logout', (req, res) => {
+  res.setHeader('Set-Cookie', buildCookieHeader('', 0));
+  res.json({ ok: true });
+});
+
+app.get('/api/auth/me', (req, res) => {
+  const token = extractTokenFromReq(req);
+  if (!verifySignedAdminToken(token)) {
+    return res.status(401).json({ authenticated: false });
+  }
+  res.json({ authenticated: true });
+});
+
+app.get('/b/:slug', (req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
+
+app.use(express.static(path.join(__dirname), { index: 'index.html' }));
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -111,6 +273,24 @@ async function initDB() {
       );
     `);
 
+    // Remove eventuais duplicatas antigas antes de criar o índice único parcial
+    await client.query(`
+      DELETE FROM appointments a
+      USING appointments b
+      WHERE a.id > b.id
+        AND a.barber_id = b.barber_id
+        AND a.appointment_date = b.appointment_date
+        AND a.appointment_time = b.appointment_time
+        AND a.status NOT IN ('cancelled', 'Cancelado')
+        AND b.status NOT IN ('cancelled', 'Cancelado');
+    `);
+
+    await client.query(`
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_appointments_unique_active_slot
+      ON appointments (barber_id, appointment_date, appointment_time)
+      WHERE status NOT IN ('cancelled', 'Cancelado');
+    `);
+
     await client.query(`
       CREATE TABLE IF NOT EXISTS financial_entries (
         id SERIAL PRIMARY KEY,
@@ -122,6 +302,57 @@ async function initDB() {
         amount NUMERIC(10,2) NOT NULL,
         payment_method VARCHAR(40) DEFAULT 'PIX',
         entry_date DATE NOT NULL,
+        created_at TIMESTAMP DEFAULT NOW()
+      );
+    `);
+
+    // BLOCO 5: Tabela de Folgas e Bloqueios de Barbeiros
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS barber_blocks (
+        id SERIAL PRIMARY KEY,
+        barber_id INT NOT NULL REFERENCES barbers(id) ON DELETE CASCADE,
+        block_date DATE NOT NULL,
+        start_time VARCHAR(10) DEFAULT NULL,
+        end_time VARCHAR(10) DEFAULT NULL,
+        reason TEXT DEFAULT 'Folga / Indisponível',
+        created_at TIMESTAMP DEFAULT NOW()
+      );
+    `);
+
+    // BLOCO 6: Coluna slug única em barbers
+    await client.query(`
+      ALTER TABLE barbers ADD COLUMN IF NOT EXISTS slug VARCHAR(80);
+    `);
+
+    // BLOCO 7: Tabela shop_settings (linha única)
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS shop_settings (
+        id INT PRIMARY KEY DEFAULT 1,
+        name VARCHAR(120) NOT NULL DEFAULT 'Studio Barbearia',
+        logo_url TEXT DEFAULT '',
+        whatsapp VARCHAR(40) DEFAULT '(86) 99911-1001',
+        instagram VARCHAR(120) DEFAULT '@studiobarbearia',
+        address TEXT DEFAULT 'Unidades Saci & Promorar · Teresina, PI',
+        accent_color VARCHAR(20) DEFAULT '#16794b',
+        updated_at TIMESTAMP DEFAULT NOW()
+      );
+    `);
+
+    await client.query(`
+      INSERT INTO shop_settings (id, name, logo_url, whatsapp, instagram, address, accent_color)
+      VALUES (1, 'Studio Barbearia', '', '(86) 99911-1001', '@studiobarbearia', 'Unidades Saci & Promorar · Teresina, PI', '#16794b')
+      ON CONFLICT (id) DO NOTHING;
+    `);
+
+    // BLOCO 5 (WEB PUSH): Tabela de assinaturas de notificações push
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS push_subscriptions (
+        id SERIAL PRIMARY KEY,
+        endpoint TEXT NOT NULL UNIQUE,
+        p256dh TEXT NOT NULL,
+        auth TEXT NOT NULL,
+        user_agent TEXT DEFAULT '',
+        barber_id INT REFERENCES barbers(id) ON DELETE SET NULL,
         created_at TIMESTAMP DEFAULT NOW()
       );
     `);
@@ -163,6 +394,18 @@ async function initDB() {
         await client.query('UPDATE units SET manager_barber_id = $1 WHERE id = $2', [insertedBarbers.rows[1].id, uPromorar]);
       }
     }
+
+    // Popula slug único em barbeiros que ainda não tiverem
+    const barbersWithoutSlug = await client.query(`SELECT id, short_name FROM barbers WHERE slug IS NULL OR slug = '' ORDER BY id ASC`);
+    for (const bRow of barbersWithoutSlug.rows) {
+      const baseSlug = String(bRow.short_name || 'barbeiro')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || `barbeiro-${bRow.id}`;
+      const checkSlug = await client.query(`SELECT id FROM barbers WHERE slug = $1 AND id <> $2`, [baseSlug, bRow.id]);
+      const finalSlug = checkSlug.rows.length ? `${baseSlug}-${bRow.id}` : baseSlug;
+      await client.query(`UPDATE barbers SET slug = $1 WHERE id = $2`, [finalSlug, bRow.id]);
+    }
+    await client.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_barbers_unique_slug ON barbers (slug);`);
 
     // Seed Services if empty
     const servicesCount = await client.query('SELECT COUNT(*)::int AS cnt FROM services');
@@ -224,114 +467,43 @@ async function initDB() {
       }
     }
 
-    // Seed initial sample appointments & financial entries if sparse so dashboard is immediately rich
-    const apptCount = await client.query('SELECT COUNT(*)::int AS cnt FROM appointments');
-    if (apptCount.rows[0].cnt < 20) {
-      const units = (await client.query('SELECT * FROM units ORDER BY id ASC')).rows;
-      const barbers = (await client.query('SELECT * FROM barbers ORDER BY id ASC')).rows;
-      const services = (await client.query('SELECT * FROM services ORDER BY id ASC')).rows;
+    // Seed demo appointments & financial entries SOMENTE se SEED_DEMO=true e tabela vazia
+    if (String(process.env.SEED_DEMO).toLowerCase() === 'true') {
+      const apptCount = await client.query('SELECT COUNT(*)::int AS cnt FROM appointments');
+      if (apptCount.rows[0].cnt === 0) {
+        const units = (await client.query('SELECT * FROM units ORDER BY id ASC')).rows;
+        const barbers = (await client.query('SELECT * FROM barbers ORDER BY id ASC')).rows;
+        const services = (await client.query('SELECT * FROM services ORDER BY id ASC')).rows;
 
-      if (units.length && barbers.length && services.length) {
-        await client.query('DELETE FROM appointments');
-        await client.query('DELETE FROM financial_entries');
+        if (units.length && barbers.length && services.length) {
+          const u1 = units[0];
+          const u2 = units[1] || units[0];
+          const b = (idx) => barbers[idx % barbers.length];
+          const s = (idx) => services[idx % services.length];
 
-        const u1 = units[0];
-        const u2 = units[1] || units[0];
-        const b = (idx) => barbers[idx % barbers.length];
-        const s = (idx) => services[idx % services.length];
+          const sampleAppts = [
+            { u: u1, b: b(0), s: s(1), client: 'Carlos Eduardo', phone: '(86) 99812-3344', offsetDays: 0, time: '08:30', pay: 'PIX', status: 'completed' },
+            { u: u2, b: b(1), s: s(10), client: 'João Victor', phone: '(86) 98877-6655', offsetDays: 0, time: '09:00', pay: 'PIX', status: 'completed' }
+          ];
 
-        const sampleAppts = [
-          // HOJE (offsetDays: 0) — Vários agendamentos em todos os barbeiros
-          { u: u1, b: b(0), s: s(1),  client: 'Carlos Eduardo',   phone: '(86) 99812-3344', offsetDays: 0, time: '08:30', pay: 'PIX',            status: 'completed' },
-          { u: u1, b: b(0), s: s(7),  client: 'Marcos Vinícius',  phone: '(86) 99711-2233', offsetDays: 0, time: '09:30', pay: 'PIX',            status: 'completed' },
-          { u: u1, b: b(0), s: s(10), client: 'Rafael Cardoso',   phone: '(86) 99912-8877', offsetDays: 0, time: '11:00', pay: 'Cartão Crédito', status: 'confirmed' },
-          { u: u1, b: b(0), s: s(6),  client: 'Diego Nascimento', phone: '(86) 98821-4455', offsetDays: 0, time: '15:30', pay: 'PIX',            status: 'confirmed' },
-          { u: u1, b: b(0), s: s(0),  client: 'Thiago Martins',   phone: '(86) 99654-3210', offsetDays: 0, time: '18:30', pay: 'Dinheiro',       status: 'confirmed' },
-
-          { u: u2, b: b(1), s: s(10), client: 'João Victor',      phone: '(86) 98877-6655', offsetDays: 0, time: '09:00', pay: 'PIX',            status: 'completed' },
-          { u: u2, b: b(1), s: s(11), client: 'Leonardo Farias',  phone: '(86) 99145-7788', offsetDays: 0, time: '10:30', pay: 'Cartão Débito',  status: 'completed' },
-          { u: u2, b: b(1), s: s(1),  client: 'Matheus Cunha',    phone: '(86) 99411-9090', offsetDays: 0, time: '15:00', pay: 'PIX',            status: 'confirmed' },
-          { u: u2, b: b(1), s: s(13), client: 'Vitor Hugo',       phone: '(86) 98833-1212', offsetDays: 0, time: '16:30', pay: 'Cartão Crédito', status: 'confirmed' },
-
-          { u: u1, b: b(2), s: s(2),  client: 'Pedro Henrique',   phone: '(86) 99944-1122', offsetDays: 0, time: '08:30', pay: 'Cartão Crédito', status: 'completed' },
-          { u: u1, b: b(2), s: s(9),  client: 'Fábio Assunção',   phone: '(86) 99221-3344', offsetDays: 0, time: '10:00', pay: 'PIX',            status: 'completed' },
-          { u: u1, b: b(2), s: s(7),  client: 'Kassio Rodrigues', phone: '(86) 99555-6677', offsetDays: 0, time: '15:30', pay: 'PIX',            status: 'confirmed' },
-          { u: u1, b: b(2), s: s(0),  client: 'Rodrigo Faro',     phone: '(86) 99118-2299', offsetDays: 0, time: '17:00', pay: 'Dinheiro',       status: 'confirmed' },
-
-          { u: u2, b: b(3), s: s(12), client: 'Bruno Alves',      phone: '(86) 99123-4567', offsetDays: 0, time: '09:30', pay: 'PIX',            status: 'completed' },
-          { u: u2, b: b(3), s: s(8),  client: 'Daniel Alves',     phone: '(86) 99332-4411', offsetDays: 0, time: '11:30', pay: 'PIX',            status: 'confirmed' },
-          { u: u2, b: b(3), s: s(10), client: 'Igor Guimarães',   phone: '(86) 98899-0011', offsetDays: 0, time: '16:00', pay: 'Cartão Crédito', status: 'confirmed' },
-          { u: u2, b: b(3), s: s(1),  client: 'Samuel Rosa',      phone: '(86) 99777-8899', offsetDays: 0, time: '19:00', pay: 'PIX',            status: 'confirmed' },
-
-          { u: u1, b: b(4), s: s(0),  client: 'Felipe Lima',      phone: '(86) 99234-5678', offsetDays: 0, time: '09:00', pay: 'PIX',            status: 'completed' },
-          { u: u1, b: b(4), s: s(6),  client: 'Renato Augusto',   phone: '(86) 99661-5544', offsetDays: 0, time: '11:00', pay: 'Dinheiro',       status: 'confirmed' },
-          { u: u1, b: b(4), s: s(9),  client: 'Alexandre Pires',  phone: '(86) 99312-9988', offsetDays: 0, time: '16:30', pay: 'PIX',            status: 'confirmed' },
-
-          { u: u2, b: b(5), s: s(11), client: 'Gustavo Mendes',   phone: '(86) 99345-6789', offsetDays: 0, time: '10:00', pay: 'Cartão Débito',  status: 'completed' },
-          { u: u2, b: b(5), s: s(1),  client: 'Caio Castro',      phone: '(86) 98811-2233', offsetDays: 0, time: '15:00', pay: 'PIX',            status: 'confirmed' },
-          { u: u2, b: b(5), s: s(7),  client: 'Murilo Benício',   phone: '(86) 99443-2112', offsetDays: 0, time: '18:30', pay: 'PIX',            status: 'confirmed' },
-
-          // ONTEM (offsetDays: -1)
-          { u: u1, b: b(0), s: s(7),  client: 'André Soares',     phone: '(86) 99456-7890', offsetDays: -1, time: '09:00', pay: 'PIX',            status: 'completed' },
-          { u: u1, b: b(0), s: s(9),  client: 'Breno Lopes',      phone: '(86) 99122-3344', offsetDays: -1, time: '10:30', pay: 'Cartão Crédito', status: 'completed' },
-          { u: u2, b: b(1), s: s(12), client: 'César Menotti',    phone: '(86) 99881-9900', offsetDays: -1, time: '11:00', pay: 'PIX',            status: 'completed' },
-          { u: u1, b: b(2), s: s(10), client: 'Davi Lucca',       phone: '(86) 99765-4321', offsetDays: -1, time: '15:30', pay: 'Dinheiro',       status: 'completed' },
-          { u: u2, b: b(3), s: s(13), client: 'Enzo Gabriel',     phone: '(86) 99611-2233', offsetDays: -1, time: '16:30', pay: 'PIX',            status: 'completed' },
-          { u: u1, b: b(4), s: s(1),  client: 'Fernando Torres',  phone: '(86) 99543-2109', offsetDays: -1, time: '17:00', pay: 'Cartão Débito',  status: 'completed' },
-          { u: u2, b: b(5), s: s(7),  client: 'Guilherme Arana',  phone: '(86) 99432-1098', offsetDays: -1, time: '19:00', pay: 'PIX',            status: 'completed' },
-
-          // ANTEONTEM E DIAS ANTERIORES DO MÊS (offsetDays: -2 a -6)
-          { u: u1, b: b(0), s: s(11), client: 'Heitor Villa',     phone: '(86) 99321-0987', offsetDays: -2, time: '09:30', pay: 'PIX',            status: 'completed' },
-          { u: u2, b: b(1), s: s(7),  client: 'Ícaro Silva',      phone: '(86) 99210-9876', offsetDays: -2, time: '14:30', pay: 'Cartão Crédito', status: 'completed' },
-          { u: u1, b: b(2), s: s(9),  client: 'Júlio Cocielo',    phone: '(86) 99109-8765', offsetDays: -2, time: '16:00', pay: 'PIX',            status: 'completed' },
-          { u: u2, b: b(3), s: s(1),  client: 'Kleber Toledo',    phone: '(86) 98998-7654', offsetDays: -3, time: '10:00', pay: 'Dinheiro',       status: 'completed' },
-          { u: u1, b: b(4), s: s(12), client: 'Luan Santana',     phone: '(86) 98887-6543', offsetDays: -3, time: '15:00', pay: 'PIX',            status: 'completed' },
-          { u: u2, b: b(5), s: s(10), client: 'Marcelo D2',       phone: '(86) 98776-5432', offsetDays: -4, time: '11:30', pay: 'Cartão Débito',  status: 'completed' },
-          { u: u1, b: b(0), s: s(7),  client: 'Nicolas Prattes',  phone: '(86) 98665-4321', offsetDays: -5, time: '16:30', pay: 'PIX',            status: 'completed' },
-          { u: u2, b: b(1), s: s(13), client: 'Otávio Mesquita',  phone: '(86) 98554-3210', offsetDays: -6, time: '18:30', pay: 'Cartão Crédito', status: 'completed' },
-
-          // AMANHÃ E PRÓXIMOS DIAS (offsetDays: +1 a +3)
-          { u: u1, b: b(0), s: s(7),  client: 'Paulo André',      phone: '(86) 98443-2109', offsetDays: 1, time: '09:00', pay: 'PIX',            status: 'confirmed' },
-          { u: u2, b: b(1), s: s(10), client: 'Rafael Portugal',  phone: '(86) 98332-1098', offsetDays: 1, time: '10:00', pay: 'PIX',            status: 'confirmed' },
-          { u: u1, b: b(2), s: s(9),  client: 'Sérgio Malheiros', phone: '(86) 98221-0987', offsetDays: 1, time: '15:30', pay: 'Cartão Crédito', status: 'confirmed' },
-          { u: u2, b: b(3), s: s(11), client: 'Túlio Maravilha',  phone: '(86) 98110-9876', offsetDays: 1, time: '16:30', pay: 'PIX',            status: 'confirmed' },
-          { u: u1, b: b(4), s: s(1),  client: 'Uriel Oliveira',   phone: '(86) 99988-7766', offsetDays: 2, time: '10:30', pay: 'Dinheiro',       status: 'confirmed' },
-          { u: u2, b: b(5), s: s(7),  client: 'Wagner Moura',     phone: '(86) 99877-6655', offsetDays: 2, time: '16:00', pay: 'PIX',            status: 'confirmed' },
-          { u: u1, b: b(0), s: s(12), client: 'Yuri Alberto',     phone: '(86) 99766-5544', offsetDays: 3, time: '11:00', pay: 'PIX',            status: 'confirmed' }
-        ];
-
-        for (const item of sampleAppts) {
-          const price = Number(item.s.price);
-          const commPct = Number(item.b.commission_pct || 50);
-          const commAmt = Number(((price * commPct) / 100).toFixed(2));
-          await client.query(`
-            INSERT INTO appointments
-              (unit_id, unit_name, barber_id, barber_name, service_id, service_name, client_name, client_phone,
-               appointment_date, appointment_time, duration_min, price, commission_pct, commission_amount, payment_method, status)
-            VALUES
-              ($1, $2, $3, $4, $5, $6, $7, $8, CURRENT_DATE + ($9 || ' days')::interval, $10, $11, $12, $13, $14, $15, $16)
-          `, [
-            item.u.id, item.u.name, item.b.id, item.b.full_name, item.s.id, item.s.name,
-            item.client, item.phone, String(item.offsetDays), item.time, item.s.duration_min,
-            price, commPct, commAmt, item.pay, item.status
-          ]);
+          for (const item of sampleAppts) {
+            const price = Number(item.s.price);
+            const commPct = Number(item.b.commission_pct || 50);
+            const commAmt = Number(((price * commPct) / 100).toFixed(2));
+            await client.query(`
+              INSERT INTO appointments
+                (unit_id, unit_name, barber_id, barber_name, service_id, service_name, client_name, client_phone,
+                 appointment_date, appointment_time, duration_min, price, commission_pct, commission_amount, payment_method, status)
+              VALUES
+                ($1, $2, $3, $4, $5, $6, $7, $8, CURRENT_DATE + ($9 || ' days')::interval, $10, $11, $12, $13, $14, $15, $16)
+              ON CONFLICT DO NOTHING
+            `, [
+              item.u.id, item.u.name, item.b.id, item.b.full_name, item.s.id, item.s.name,
+              item.client, item.phone, String(item.offsetDays), item.time, item.s.duration_min,
+              price, commPct, commAmt, item.pay, item.status
+            ]);
+          }
         }
-
-        // Lançamentos financeiros extras completos (Receitas de Produtos/Bebidas e Despesas Operacionais)
-        await client.query(`
-          INSERT INTO financial_entries (unit_id, barber_id, entry_type, category, description, amount, payment_method, entry_date)
-          VALUES
-            ($1, $3, 'income',  'Venda de Produtos', 'Kit 3 Pomadas Modeladoras Matte + Óleo para Barba', 135.00, 'PIX', CURRENT_DATE),
-            ($2, $4, 'income',  'Bar & Cafeteria',   'Consumo Lounge VIP (Cervejas Artesanais e Energéticos)', 95.00, 'Cartão Crédito', CURRENT_DATE),
-            ($1, NULL, 'income', 'Venda de Produtos', '2 Shampoos Mentolados Antiqueda + Minoxidil', 160.00, 'PIX', CURRENT_DATE - INTERVAL '1 day'),
-            ($2, NULL, 'income', 'Venda de Produtos', 'Pomada Efeito Teia + Pente de Madeira Anti-frizz', 65.00, 'Dinheiro', CURRENT_DATE - INTERVAL '2 days'),
-            ($1, NULL, 'expense', 'Insumos',          'Compra de lâminas Feather, golas higiênicas, álcool 70% e pós-barba', 185.00, 'PIX', CURRENT_DATE),
-            ($2, NULL, 'expense', 'Energia / Água',   'Conta Equatorial Energia — Climatização Unidade Promorar', 340.00, 'Boleto', CURRENT_DATE - INTERVAL '1 day'),
-            ($1, NULL, 'expense', 'Internet / TV',    'Fibra Óptica 1Gbps + Assinatura Premiere/ESPN nas Unidades', 149.90, 'PIX', CURRENT_DATE - INTERVAL '2 days'),
-            ($2, NULL, 'expense', 'Manutenção',       'Higienização dos ar-condicionados e afiação de tesouras', 210.00, 'PIX', CURRENT_DATE - INTERVAL '3 days'),
-            ($1, NULL, 'expense', 'Marketing',        'Impulsionamento Instagram Ads — Campanha Novembro', 150.00, 'Cartão Crédito', CURRENT_DATE - INTERVAL '4 days'),
-            ($1, NULL, 'expense', 'Cafeteria',        'Grãos de Café Espresso Gourmet, copos térmicos e água com gás', 115.00, 'PIX', CURRENT_DATE - INTERVAL '5 days')
-        `, [u1.id, u2.id, b(0).id, b(1).id]);
       }
     }
 
@@ -356,10 +528,13 @@ app.use('/api', async (req, res, next) => {
   }
 });
 
+// Protege todas as rotas administrativas e upload
+app.use('/api/admin', requireAdminApiAuth);
+
 // =========================================================================
 // UPLOAD DE IMAGEM PARA VERCEL BLOB
 // =========================================================================
-app.post('/api/upload', upload.single('file'), async (req, res) => {
+app.post('/api/upload', requireAdminApiAuth, upload.single('file'), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'Nenhum arquivo enviado' });
@@ -378,64 +553,354 @@ app.post('/api/upload', upload.single('file'), async (req, res) => {
 });
 
 // =========================================================================
-// ENDPOINTS PÚBLICOS (USADOS PELO INDEX.HTML DO CLIENTE)
+// PWA MANIFESTS DINÂMICOS (BLOCO 4) + WEB PUSH HELPERS (BLOCO 5)
 // =========================================================================
-app.get('/api/public/bootstrap', async (req, res) => {
+app.get('/manifest.webmanifest', async (req, res) => {
+  let shopName = 'Agendamento Online';
+  let themeColor = '#16794b';
   try {
-    const units = await pool.query(`
-      SELECT u.*, b.full_name AS manager_name
-      FROM units u
-      LEFT JOIN barbers b ON u.manager_barber_id = b.id
-      WHERE u.active = TRUE
-      ORDER BY u.sort_order ASC, u.id ASC
-    `);
-    const barbers = await pool.query(`
-      SELECT b.*, u.name AS unit_name
-      FROM barbers b
-      LEFT JOIN units u ON b.unit_id = u.id
-      WHERE b.active = TRUE
-      ORDER BY b.sort_order ASC, b.id ASC
-    `);
-    const services = await pool.query(`
-      SELECT * FROM services
-      WHERE active = TRUE
-      ORDER BY sort_order ASC, id ASC
-    `);
-    const timeSlots = await pool.query(`
-      SELECT * FROM time_slots
-      WHERE active = TRUE
-      ORDER BY sort_order ASC, slot_time ASC
-    `);
+    await initDB();
+    const sRes = await pool.query('SELECT name, accent_color FROM shop_settings WHERE id = 1');
+    if (sRes.rows[0]) {
+      shopName = sRes.rows[0].name || shopName;
+      themeColor = sRes.rows[0].accent_color || themeColor;
+    }
+  } catch (_) {}
 
-    res.json({
-      units: units.rows,
-      barbers: barbers.rows,
-      services: services.rows,
-      timeSlots: timeSlots.rows
+  res.setHeader('Content-Type', 'application/manifest+json');
+  res.json({
+    name: `${shopName} — Agendamento`,
+    short_name: shopName.slice(0, 15),
+    description: `Agende seu horário online na ${shopName}`,
+    start_url: '/',
+    scope: '/',
+    display: 'standalone',
+    background_color: '#f3f2ee',
+    theme_color: themeColor,
+    icons: [
+      { src: '/assets/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/assets/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/assets/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+    ]
+  });
+});
+
+app.get('/admin.webmanifest', async (req, res) => {
+  let shopName = 'Painel Admin';
+  try {
+    await initDB();
+    const sRes = await pool.query('SELECT name FROM shop_settings WHERE id = 1');
+    if (sRes.rows[0] && sRes.rows[0].name) {
+      shopName = `ADM · ${sRes.rows[0].name}`;
+    }
+  } catch (_) {}
+
+  res.setHeader('Content-Type', 'application/manifest+json');
+  res.json({
+    name: shopName,
+    short_name: 'Painel ADM',
+    description: 'Gestão de Agenda, Comissões e Financeiro',
+    start_url: '/admin.html',
+    scope: '/',
+    display: 'standalone',
+    background_color: '#141413',
+    theme_color: '#141413',
+    icons: [
+      { src: '/assets/icons/admin-icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/assets/icons/admin-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/assets/icons/admin-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+    ]
+  });
+});
+
+function formatDDMM(isoDate) {
+  if (!isoDate) return '';
+  const s = String(isoDate).slice(0, 10);
+  const [, m, d] = s.split('-');
+  return `${d}/${m}`;
+}
+
+async function dispatchAppointmentPushNotification(eventType, appt) {
+  if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY || !appt) {
+    return { sent: 0, cleaned: 0 };
+  }
+  try {
+    const barberFirst = String(appt.barber_name || 'Barbeiro').split(' ')[0];
+    const dateDDMM = formatDDMM(appt.date_iso || appt.appointment_date);
+    const labelMap = {
+      new: 'Novo agendamento',
+      rescheduled: 'Agendamento remarcado',
+      cancelled: 'Agendamento cancelado'
+    };
+    const prefix = labelMap[eventType] || 'Atualização na agenda';
+    const bodyText = `${prefix}: ${barberFirst} • ${appt.service_name} • ${dateDDMM} às ${appt.appointment_time} • ${appt.client_name}`;
+    const targetIso = String(appt.date_iso || appt.appointment_date || '').slice(0, 10);
+
+    // Dono (barber_id IS NULL) recebe tudo; barbeiro vinculado recebe apenas os dele
+    const subsRes = await pool.query(`
+      SELECT id, endpoint, p256dh, auth, barber_id
+      FROM push_subscriptions
+      WHERE barber_id IS NULL OR barber_id = $1
+    `, [appt.barber_id || null]);
+
+    let sent = 0;
+    let cleaned = 0;
+
+    await Promise.all(subsRes.rows.map(async (sub) => {
+      const pushConfig = {
+        endpoint: sub.endpoint,
+        keys: { p256dh: sub.p256dh, auth: sub.auth }
+      };
+      const payload = JSON.stringify({
+        title: prefix,
+        body: bodyText,
+        url: `/admin.html?date=${encodeURIComponent(targetIso)}&appt=${appt.id || ''}`,
+        icon: '/assets/icons/admin-icon-192.png'
+      });
+
+      try {
+        await webpush.sendNotification(pushConfig, payload, { timeout: 5000 });
+        sent += 1;
+        console.log(`[WebPush] Notificação enviada (${prefix}) -> sub #${sub.id}`);
+      } catch (err) {
+        if (err.statusCode === 410 || err.statusCode === 404) {
+          await pool.query('DELETE FROM push_subscriptions WHERE id = $1', [sub.id]).catch(() => {});
+          cleaned += 1;
+          console.log(`[WebPush] Assinatura expirada/inválida (${err.statusCode}) removida automaticamente -> sub #${sub.id}`);
+        } else {
+          console.warn(`[WebPush] Falha ao enviar para sub #${sub.id}:`, err.statusCode || err.message);
+        }
+      }
+    }));
+
+    return { sent, cleaned };
+  } catch (err) {
+    console.warn('[WebPush] Erro geral no disparo:', err.message);
+    return { sent: 0, cleaned: 0 };
+  }
+}
+
+app.get('/api/public/vapid-public-key', (req, res) => {
+  res.json({ publicKey: process.env.VAPID_PUBLIC_KEY || '' });
+});
+
+// =========================================================================
+// ENDPOINTS PÚBLICOS (USADOS PELO INDEX.HTML DO CLIENTE E LOGIN)
+// =========================================================================
+app.get('/api/public/settings', async (req, res) => {
+  try {
+    const result = await pool.query('SELECT * FROM shop_settings WHERE id = 1');
+    res.json(result.rows[0] || {
+      name: 'Studio Barbearia',
+      logo_url: '',
+      whatsapp: '(86) 99911-1001',
+      instagram: '@studiobarbearia',
+      address: 'Unidades Saci & Promorar · Teresina, PI',
+      accent_color: '#16794b'
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
+app.get('/api/public/bootstrap', async (req, res) => {
+  try {
+    const [units, barbers, services, timeSlots, settingsRes] = await Promise.all([
+      pool.query(`
+        SELECT u.*, b.full_name AS manager_name
+        FROM units u
+        LEFT JOIN barbers b ON u.manager_barber_id = b.id
+        WHERE u.active = TRUE
+        ORDER BY u.sort_order ASC, u.id ASC
+      `),
+      pool.query(`
+        SELECT b.*, u.name AS unit_name
+        FROM barbers b
+        LEFT JOIN units u ON b.unit_id = u.id
+        WHERE b.active = TRUE
+        ORDER BY b.sort_order ASC, b.id ASC
+      `),
+      pool.query(`
+        SELECT * FROM services
+        WHERE active = TRUE
+        ORDER BY sort_order ASC, id ASC
+      `),
+      pool.query(`
+        SELECT * FROM time_slots
+        WHERE active = TRUE
+        ORDER BY sort_order ASC, slot_time ASC
+      `),
+      pool.query('SELECT * FROM shop_settings WHERE id = 1')
+    ]);
+
+    res.json({
+      units: units.rows,
+      barbers: barbers.rows,
+      services: services.rows,
+      timeSlots: timeSlots.rows,
+      settings: settingsRes.rows[0] || null
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+function timeStrToMinutes(timeStr) {
+  if (!timeStr || typeof timeStr !== 'string') return null;
+  const parts = timeStr.trim().split(':').map(Number);
+  if (parts.length < 2 || Number.isNaN(parts[0]) || Number.isNaN(parts[1])) return null;
+  return parts[0] * 60 + parts[1];
+}
+
+async function checkAppointmentConflict({ barber_id, appointment_date, appointment_time, duration_min = 30, exclude_id = null }) {
+  if (!barber_id || !appointment_date || !appointment_time) return null;
+  const newStart = timeStrToMinutes(appointment_time);
+  if (newStart === null) return null;
+  const newEnd = newStart + Math.max(15, Number(duration_min || 30));
+
+  // 0. Verifica se o serviço ultrapassa o fim do expediente ativo (último slot + 30min)
+  const slotsRes = await pool.query('SELECT slot_time FROM time_slots WHERE active = TRUE ORDER BY sort_order ASC, slot_time ASC');
+  const activeSlotMins = slotsRes.rows.map((r) => timeStrToMinutes(r.slot_time)).filter((m) => m !== null);
+  if (activeSlotMins.length > 0) {
+    const maxSlotStart = Math.max(...activeSlotMins);
+    const closingMin = maxSlotStart + 30;
+    if (newEnd > closingMin) {
+      return {
+        is_overtime: true,
+        client_name: 'Fim do expediente',
+        appointment_time: appointment_time
+      };
+    }
+  }
+
+  // 1. Verifica bloqueios / folgas do barbeiro nesta data
+  const blocksRes = await pool.query(`
+    SELECT id, start_time, end_time, reason
+    FROM barber_blocks
+    WHERE barber_id = $1 AND block_date = $2
+  `, [barber_id, appointment_date]);
+
+  for (const blk of blocksRes.rows) {
+    if (!blk.start_time || !blk.end_time) {
+      return { is_block: true, client_name: blk.reason || 'Folga (Dia inteiro)', appointment_time: 'Dia inteiro' };
+    }
+    const bStart = timeStrToMinutes(blk.start_time);
+    const bEnd = timeStrToMinutes(blk.end_time);
+    if (bStart !== null && bEnd !== null && newStart < bEnd && newEnd > bStart) {
+      return { is_block: true, client_name: blk.reason || 'Horário bloqueado', appointment_time: `${blk.start_time}-${blk.end_time}` };
+    }
+  }
+
+  // 2. Verifica agendamentos ativos do barbeiro nesta data
+  const params = [barber_id, appointment_date];
+  let sql = `
+    SELECT id, client_name, appointment_time, duration_min
+    FROM appointments
+    WHERE barber_id = $1
+      AND appointment_date = $2
+      AND status NOT IN ('cancelled', 'Cancelado')
+  `;
+  if (exclude_id) {
+    params.push(exclude_id);
+    sql += ` AND id <> $3`;
+  }
+
+  const existing = await pool.query(sql, params);
+  for (const row of existing.rows) {
+    const exStart = timeStrToMinutes(row.appointment_time);
+    if (exStart === null) continue;
+    const exEnd = exStart + Math.max(15, Number(row.duration_min || 30));
+    if (newStart < exEnd && newEnd > exStart) {
+      return row;
+    }
+  }
+  return null;
+}
+
 app.get('/api/public/occupied-slots', async (req, res) => {
   try {
-    const { date, barber_id } = req.query;
-    if (!date) return res.json({ occupied: [] });
+    const { date, barber_id, month_start, month_end } = req.query;
+
+    // Retorno de dias inteiros bloqueados no mês para o calendário do cliente
+    if (barber_id && month_start && month_end && !date) {
+      const fullBlocksRes = await pool.query(`
+        SELECT TO_CHAR(block_date, 'YYYY-MM-DD') AS date_iso
+        FROM barber_blocks
+        WHERE barber_id = $1
+          AND block_date >= $2
+          AND block_date <= $3
+          AND (start_time IS NULL OR start_time = '' OR end_time IS NULL OR end_time = '')
+      `, [barber_id, month_start, month_end]);
+      return res.json({
+        occupied: [],
+        fullDayBlocked: false,
+        blockedDates: fullBlocksRes.rows.map((r) => r.date_iso)
+      });
+    }
+
+    if (!date) return res.json({ occupied: [], fullDayBlocked: false, blockedDates: [] });
+
+    const allSlotsRes = await pool.query('SELECT slot_time FROM time_slots WHERE active = TRUE ORDER BY sort_order ASC, slot_time ASC');
+    const allSlots = allSlotsRes.rows.map((r) => r.slot_time);
+
+    const occupiedSet = new Set();
+    let fullDayBlocked = false;
+
+    if (barber_id) {
+      const blocksRes = await pool.query(`
+        SELECT start_time, end_time
+        FROM barber_blocks
+        WHERE barber_id = $1 AND block_date = $2
+      `, [barber_id, date]);
+
+      for (const blk of blocksRes.rows) {
+        if (!blk.start_time || !blk.end_time) {
+          fullDayBlocked = true;
+          allSlots.forEach((s) => occupiedSet.add(s));
+        } else {
+          const bStart = timeStrToMinutes(blk.start_time);
+          const bEnd = timeStrToMinutes(blk.end_time);
+          if (bStart !== null && bEnd !== null) {
+            for (const slot of allSlots) {
+              const sMin = timeStrToMinutes(slot);
+              if (sMin !== null && sMin >= bStart && sMin < bEnd) {
+                occupiedSet.add(slot);
+              }
+            }
+          }
+        }
+      }
+    }
 
     const params = [date];
     let query = `
-      SELECT appointment_time
+      SELECT appointment_time, duration_min
       FROM appointments
       WHERE appointment_date = $1
-        AND status != 'cancelled'
+        AND status NOT IN ('cancelled', 'Cancelado')
     `;
     if (barber_id) {
       params.push(barber_id);
       query += ` AND barber_id = $2`;
     }
     const result = await pool.query(query, params);
-    res.json({ occupied: result.rows.map((r) => r.appointment_time) });
+
+    for (const appt of result.rows) {
+      occupiedSet.add(appt.appointment_time);
+      const startMin = timeStrToMinutes(appt.appointment_time);
+      const dur = Math.max(15, Number(appt.duration_min || 30));
+      if (startMin !== null && dur > 30) {
+        const endMin = startMin + dur;
+        for (const slot of allSlots) {
+          const sMin = timeStrToMinutes(slot);
+          if (sMin !== null && sMin >= startMin && sMin < endMin) {
+            occupiedSet.add(slot);
+          }
+        }
+      }
+    }
+
+    res.json({ occupied: Array.from(occupiedSet), fullDayBlocked });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -449,6 +914,10 @@ app.post('/api/public/appointments', async (req, res) => {
       appointment_date, appointment_time, payment_method, notes
     } = req.body;
 
+    if (!barber_id || !appointment_date || !appointment_time) {
+      return res.status(400).json({ error: 'Barbeiro, data e horário são obrigatórios.' });
+    }
+
     // Fetch service and barber for accurate price & commission calculation
     let price = Number(req.body.price || 30);
     let duration_min = 30;
@@ -458,6 +927,22 @@ app.post('/api/public/appointments', async (req, res) => {
         price = Number(sRes.rows[0].price);
         duration_min = Number(sRes.rows[0].duration_min);
       }
+    }
+
+    const conflict = await checkAppointmentConflict({
+      barber_id,
+      appointment_date,
+      appointment_time,
+      duration_min
+    });
+    if (conflict) {
+      const msg = conflict.is_overtime
+        ? `Este serviço dura ${duration_min} min e ultrapassa o horário de fechamento do expediente.`
+        : 'Este horário acabou de ser ocupado. Por favor, escolha outro horário.';
+      return res.status(409).json({
+        error: msg,
+        conflict_time: conflict.appointment_time
+      });
     }
 
     let commission_pct = 50;
@@ -477,7 +962,7 @@ app.post('/api/public/appointments', async (req, res) => {
          duration_min, price, commission_pct, commission_amount, payment_method, status, notes)
       VALUES
         ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, 'confirmed', $16)
-      RETURNING *
+      RETURNING *, TO_CHAR(appointment_date, 'YYYY-MM-DD') AS date_iso
     `, [
       unit_id || null, unit_name || 'Unidade Saci',
       barber_id || null, barber_name || 'Barbeiro',
@@ -488,8 +973,14 @@ app.post('/api/public/appointments', async (req, res) => {
       payment_method || 'PIX', notes || ''
     ]);
 
-    res.json({ appointment: inserted.rows[0] });
+    const newAppt = inserted.rows[0];
+    await dispatchAppointmentPushNotification('new', newAppt).catch(() => {});
+
+    res.json({ appointment: newAppt });
   } catch (err) {
+    if (err.code === '23505') {
+      return res.status(409).json({ error: 'Este horário acabou de ser ocupado. Por favor, escolha outro horário.' });
+    }
     res.status(500).json({ error: err.message });
   }
 });
@@ -598,21 +1089,32 @@ app.get('/api/admin/barbers', async (req, res) => {
   }
 });
 
+function sanitizeSlug(raw, fallback = 'barbeiro') {
+  return String(raw || fallback)
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || fallback;
+}
+
 app.post('/api/admin/barbers', async (req, res) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    const { short_name, full_name, bg_word, rank, rating, bio, image_url, unit_id, is_manager, commission_pct, phone, active } = req.body;
+    const { short_name, full_name, slug, bg_word, rank, rating, bio, image_url, unit_id, is_manager, commission_pct, phone, active } = req.body;
     const computedShort = short_name || full_name.split(' ')[0];
     const computedBg = (bg_word || computedShort).toUpperCase();
+    let finalSlug = sanitizeSlug(slug || computedShort);
+    const dupCheck = await client.query('SELECT id FROM barbers WHERE slug = $1', [finalSlug]);
+    if (dupCheck.rows.length) {
+      finalSlug = `${finalSlug}-${Date.now().toString().slice(-4)}`;
+    }
 
     const result = await client.query(`
       INSERT INTO barbers
-        (short_name, full_name, bg_word, rank, rating, bio, image_url, unit_id, is_manager, commission_pct, phone, active)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+        (short_name, full_name, slug, bg_word, rank, rating, bio, image_url, unit_id, is_manager, commission_pct, phone, active)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
       RETURNING *
     `, [
-      computedShort, full_name, computedBg, rank || 'Barbeiro Especialista', rating || '★ 5.0',
+      computedShort, full_name, finalSlug, computedBg, rank || 'Barbeiro Especialista', rating || '★ 5.0',
       bio || '', image_url || 'assets/barbers/barber-1.png', unit_id || null,
       Boolean(is_manager), Number(commission_pct ?? 50), phone || '', active !== false
     ]);
@@ -635,19 +1137,24 @@ app.put('/api/admin/barbers/:id', async (req, res) => {
   try {
     await client.query('BEGIN');
     const { id } = req.params;
-    const { short_name, full_name, bg_word, rank, rating, bio, image_url, unit_id, is_manager, commission_pct, phone, active } = req.body;
+    const { short_name, full_name, slug, bg_word, rank, rating, bio, image_url, unit_id, is_manager, commission_pct, phone, active } = req.body;
     const computedShort = short_name || full_name.split(' ')[0];
     const computedBg = (bg_word || computedShort).toUpperCase();
+    let finalSlug = sanitizeSlug(slug || computedShort);
+    const dupCheck = await client.query('SELECT id FROM barbers WHERE slug = $1 AND id <> $2', [finalSlug, id]);
+    if (dupCheck.rows.length) {
+      finalSlug = `${finalSlug}-${id}`;
+    }
 
     const result = await client.query(`
       UPDATE barbers
-      SET short_name = $1, full_name = $2, bg_word = $3, rank = $4, rating = $5,
-          bio = $6, image_url = $7, unit_id = $8, is_manager = $9,
-          commission_pct = $10, phone = $11, active = $12
-      WHERE id = $13
+      SET short_name = $1, full_name = $2, slug = $3, bg_word = $4, rank = $5, rating = $6,
+          bio = $7, image_url = $8, unit_id = $9, is_manager = $10,
+          commission_pct = $11, phone = $12, active = $13
+      WHERE id = $14
       RETURNING *
     `, [
-      computedShort, full_name, computedBg, rank, rating || '★ 5.0',
+      computedShort, full_name, finalSlug, computedBg, rank, rating || '★ 5.0',
       bio || '', image_url, unit_id || null, Boolean(is_manager),
       Number(commission_pct ?? 50), phone || '', active !== false, id
     ]);
@@ -770,6 +1277,101 @@ app.delete('/api/admin/time-slots/:id', async (req, res) => {
   }
 });
 
+// --- BLOQUEIOS E FOLGAS DE BARBEIROS (BLOCO 5) ---
+app.get('/api/admin/barber-blocks', async (req, res) => {
+  try {
+    const { barber_id } = req.query;
+    const params = [];
+    let whereSql = '';
+    if (barber_id && barber_id !== 'all') {
+      params.push(barber_id);
+      whereSql = 'WHERE bb.barber_id = $1';
+    }
+    const result = await pool.query(`
+      SELECT bb.*, TO_CHAR(bb.block_date, 'YYYY-MM-DD') AS date_iso,
+             b.full_name AS barber_name, b.short_name AS barber_short_name
+      FROM barber_blocks bb
+      JOIN barbers b ON bb.barber_id = b.id
+      ${whereSql}
+      ORDER BY bb.block_date DESC, bb.start_time ASC NULLS FIRST, bb.id DESC
+    `, params);
+    res.json(result.rows);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/admin/barber-blocks', async (req, res) => {
+  try {
+    const { barber_id, block_date, start_time, end_time, reason } = req.body;
+    if (!barber_id || !block_date) {
+      return res.status(400).json({ error: 'Barbeiro e data do bloqueio são obrigatórios.' });
+    }
+    const result = await pool.query(`
+      INSERT INTO barber_blocks (barber_id, block_date, start_time, end_time, reason)
+      VALUES ($1, $2, $3, $4, $5)
+      RETURNING *, TO_CHAR(block_date, 'YYYY-MM-DD') AS date_iso
+    `, [
+      Number(barber_id),
+      block_date,
+      start_time ? start_time.trim() : null,
+      end_time ? end_time.trim() : null,
+      reason || 'Folga / Indisponível'
+    ]);
+    res.json(result.rows[0]);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/admin/barber-blocks/:id', async (req, res) => {
+  try {
+    await pool.query('DELETE FROM barber_blocks WHERE id = $1', [req.params.id]);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// --- CONFIGURAÇÕES DA BARBEARIA (BLOCO 7) ---
+app.get('/api/admin/settings', async (req, res) => {
+  try {
+    const result = await pool.query('SELECT * FROM shop_settings WHERE id = 1');
+    res.json(result.rows[0] || {});
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/admin/settings', async (req, res) => {
+  try {
+    const { name, logo_url, whatsapp, instagram, address, accent_color } = req.body;
+    const result = await pool.query(`
+      INSERT INTO shop_settings (id, name, logo_url, whatsapp, instagram, address, accent_color, updated_at)
+      VALUES (1, $1, $2, $3, $4, $5, $6, NOW())
+      ON CONFLICT (id) DO UPDATE SET
+        name = EXCLUDED.name,
+        logo_url = EXCLUDED.logo_url,
+        whatsapp = EXCLUDED.whatsapp,
+        instagram = EXCLUDED.instagram,
+        address = EXCLUDED.address,
+        accent_color = EXCLUDED.accent_color,
+        updated_at = NOW()
+      RETURNING *
+    `, [
+      name || 'Barbearia',
+      logo_url || '',
+      whatsapp || '',
+      instagram || '',
+      address || '',
+      accent_color || '#16794b'
+    ]);
+    res.json(result.rows[0]);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // =========================================================================
 // AGENDAMENTOS (AGENDA CALENDÁRIO + CRUD DE ATENDIMENTOS)
 // =========================================================================
@@ -823,6 +1425,26 @@ app.post('/api/admin/appointments', async (req, res) => {
       price, commission_pct, payment_method, status, notes
     } = req.body;
 
+    let dur = Number(duration_min || 30);
+    if (!duration_min && service_id) {
+      const sRes = await pool.query('SELECT duration_min FROM services WHERE id = $1', [service_id]);
+      if (sRes.rows[0]) dur = Number(sRes.rows[0].duration_min || 30);
+    }
+
+    if ((status || 'confirmed') !== 'cancelled') {
+      const conflict = await checkAppointmentConflict({
+        barber_id,
+        appointment_date,
+        appointment_time,
+        duration_min: dur
+      });
+      if (conflict) {
+        return res.status(409).json({
+          error: `Conflito de horário: este barbeiro já possui agendamento às ${conflict.appointment_time} (${conflict.client_name}).`
+        });
+      }
+    }
+
     const p = Number(price || 0);
     const cPct = Number(commission_pct ?? 50);
     const cAmt = Number(((p * cPct) / 100).toFixed(2));
@@ -840,11 +1462,14 @@ app.post('/api/admin/appointments', async (req, res) => {
       service_id || null, service_name || 'CORTE',
       client_name || 'Cliente', client_phone || '',
       appointment_date, appointment_time,
-      Number(duration_min || 30), p, cPct, cAmt,
+      dur, p, cPct, cAmt,
       payment_method || 'PIX', status || 'confirmed', notes || ''
     ]);
     res.json(result.rows[0]);
   } catch (err) {
+    if (err.code === '23505') {
+      return res.status(409).json({ error: 'Conflito de horário: o barbeiro já possui agendamento ativo neste horário.' });
+    }
     res.status(500).json({ error: err.message });
   }
 });
@@ -859,9 +1484,33 @@ app.put('/api/admin/appointments/:id', async (req, res) => {
       price, commission_pct, payment_method, status, notes
     } = req.body;
 
+    let dur = Number(duration_min || 30);
+    if (!duration_min && service_id) {
+      const sRes = await pool.query('SELECT duration_min FROM services WHERE id = $1', [service_id]);
+      if (sRes.rows[0]) dur = Number(sRes.rows[0].duration_min || 30);
+    }
+
+    if ((status || 'confirmed') !== 'cancelled') {
+      const conflict = await checkAppointmentConflict({
+        barber_id,
+        appointment_date,
+        appointment_time,
+        duration_min: dur,
+        exclude_id: id
+      });
+      if (conflict) {
+        return res.status(409).json({
+          error: `Conflito de horário: este barbeiro já possui agendamento às ${conflict.appointment_time} (${conflict.client_name}).`
+        });
+      }
+    }
+
     const p = Number(price || 0);
     const cPct = Number(commission_pct ?? 50);
     const cAmt = Number(((p * cPct) / 100).toFixed(2));
+
+    const prevRes = await pool.query(`SELECT *, TO_CHAR(appointment_date, 'YYYY-MM-DD') AS date_iso FROM appointments WHERE id = $1`, [id]);
+    const prevAppt = prevRes.rows[0];
 
     const result = await pool.query(`
       UPDATE appointments
@@ -875,11 +1524,28 @@ app.put('/api/admin/appointments/:id', async (req, res) => {
     `, [
       unit_id || null, unit_name, barber_id || null, barber_name,
       service_id || null, service_name, client_name, client_phone || '',
-      appointment_date, appointment_time, Number(duration_min || 30),
+      appointment_date, appointment_time, dur,
       p, cPct, cAmt, payment_method || 'PIX', status || 'confirmed', notes || '', id
     ]);
-    res.json(result.rows[0]);
+    const updatedAppt = result.rows[0];
+
+    if (prevAppt && updatedAppt) {
+      if (prevAppt.status !== 'cancelled' && updatedAppt.status === 'cancelled') {
+        await dispatchAppointmentPushNotification('cancelled', updatedAppt).catch(() => {});
+      } else if (
+        prevAppt.date_iso !== updatedAppt.date_iso ||
+        prevAppt.appointment_time !== updatedAppt.appointment_time ||
+        Number(prevAppt.barber_id) !== Number(updatedAppt.barber_id)
+      ) {
+        await dispatchAppointmentPushNotification('rescheduled', updatedAppt).catch(() => {});
+      }
+    }
+
+    res.json(updatedAppt);
   } catch (err) {
+    if (err.code === '23505') {
+      return res.status(409).json({ error: 'Conflito de horário: o barbeiro já possui agendamento ativo neste horário.' });
+    }
     res.status(500).json({ error: err.message });
   }
 });
@@ -887,6 +1553,48 @@ app.put('/api/admin/appointments/:id', async (req, res) => {
 app.delete('/api/admin/appointments/:id', async (req, res) => {
   try {
     await pool.query('DELETE FROM appointments WHERE id = $1', [req.params.id]);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// =========================================================================
+// ROTAS PROTEGIDAS DE ASSINATURA WEB PUSH (BLOCO 5)
+// =========================================================================
+app.post('/api/admin/push/subscribe', async (req, res) => {
+  try {
+    const { subscription, barber_id } = req.body || {};
+    if (!subscription || !subscription.endpoint || !subscription.keys?.p256dh || !subscription.keys?.auth) {
+      return res.status(400).json({ error: 'Dados de assinatura push inválidos.' });
+    }
+    const ua = String(req.headers['user-agent'] || '').slice(0, 250);
+    const bId = barber_id && barber_id !== 'all' && barber_id !== 'owner' ? Number(barber_id) : null;
+
+    const result = await pool.query(`
+      INSERT INTO push_subscriptions (endpoint, p256dh, auth, user_agent, barber_id)
+      VALUES ($1, $2, $3, $4, $5)
+      ON CONFLICT (endpoint) DO UPDATE SET
+        p256dh = EXCLUDED.p256dh,
+        auth = EXCLUDED.auth,
+        user_agent = EXCLUDED.user_agent,
+        barber_id = EXCLUDED.barber_id
+      RETURNING *
+    `, [subscription.endpoint, subscription.keys.p256dh, subscription.keys.auth, ua, bId]);
+
+    res.json({ ok: true, subscription: result.rows[0] });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/admin/push/unsubscribe', async (req, res) => {
+  try {
+    const { endpoint } = req.body || {};
+    if (!endpoint) {
+      return res.status(400).json({ error: 'Endpoint é obrigatório para cancelar assinatura.' });
+    }
+    await pool.query('DELETE FROM push_subscriptions WHERE endpoint = $1', [endpoint]);
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -977,25 +1685,42 @@ app.delete('/api/admin/financial-entries/:id', async (req, res) => {
   }
 });
 
+// Funções utilitárias de precisão financeira em centavos (evita erros de ponto flutuante IEEE 754)
+function toCents(val) {
+  return Math.round(Number(val || 0) * 100);
+}
+
+function fromCents(cents) {
+  return Number((Math.round(cents) / 100).toFixed(2));
+}
+
+function calcCommissionCents(priceCents, pct) {
+  return Math.round((priceCents * Number(pct || 0)) / 100);
+}
+
 // =========================================================================
 // RELATÓRIO COMPLETO & FINANCEIRO (POR DIA, SEMANA, MÊS, ANO + COMISSÕES + GERENTES)
+// REGRA FINANCEIRA:
+// 1. A lista `appointments` retorna os agendamentos do período (confirmed, completed, cancelled) para a tabela da Agenda.
+// 2. O Faturamento Bruto de Serviços, Comissões de Barbeiros e Bônus de Gerentes contabilizam SOMENTE status === 'completed' (Concluído).
+// 3. A comissão de cada agendamento usa o `commission_pct` gravado no ato do agendamento (snapshot histórico), garantindo que alterações futuras na taxa do barbeiro não alterem retroativamente fechamentos passados.
 // =========================================================================
 app.get('/api/admin/reports', async (req, res) => {
   try {
-    const { start_date, end_date, unit_id, barber_id } = req.query;
+    const { start_date, end_date, unit_id, barber_id, service_id } = req.query;
     const params = [];
-    const apptWhere = [`a.status != 'cancelled'`];
+    const apptWhere = ['1=1'];
     const finWhere = [];
 
     if (start_date) {
       params.push(start_date);
-      apptWhere.push(`a.appointment_date >= $${params.length}`);
-      finWhere.push(`f.entry_date >= $${params.length}`);
+      apptWhere.push(`a.appointment_date >= $${params.length}::date`);
+      finWhere.push(`f.entry_date >= $${params.length}::date`);
     }
     if (end_date) {
       params.push(end_date);
-      apptWhere.push(`a.appointment_date <= $${params.length}`);
-      finWhere.push(`f.entry_date <= $${params.length}`);
+      apptWhere.push(`a.appointment_date <= $${params.length}::date`);
+      finWhere.push(`f.entry_date <= $${params.length}::date`);
     }
     if (unit_id && unit_id !== 'all') {
       params.push(unit_id);
@@ -1007,6 +1732,12 @@ app.get('/api/admin/reports', async (req, res) => {
     if (barber_id && barber_id !== 'all') {
       params.push(barber_id);
       apptWhere.push(`a.barber_id = $${params.length}`);
+      finParams.push(barber_id);
+      finWhere.push(`(f.barber_id = $${finParams.length} OR f.barber_id IS NULL)`);
+    }
+    if (service_id && service_id !== 'all') {
+      params.push(service_id);
+      apptWhere.push(`a.service_id = $${params.length}`);
     }
 
     const appointmentsRes = await pool.query(`
@@ -1039,11 +1770,12 @@ app.get('/api/admin/reports', async (req, res) => {
     `);
 
     const appointments = appointmentsRes.rows;
+    const completedAppointments = appointments.filter((a) => a.status === 'completed');
     const financialEntries = finRes.rows;
     const units = unitsRes.rows;
     const barbers = barbersRes.rows;
 
-    // Calculate unit revenue first (needed for manager bonus calculation)
+    // Estatísticas por Unidade em centavos (apenas atendimentos concluídos entram no financeiro)
     const unitStatsMap = {};
     for (const u of units) {
       unitStatsMap[u.id] = {
@@ -1053,64 +1785,81 @@ app.get('/api/admin/reports', async (req, res) => {
         manager_name: u.manager_name || 'Sem gerente definido',
         manager_bonus_pct: Number(u.manager_bonus_pct || 0),
         appointments_count: 0,
-        gross_service_revenue: 0,
-        extra_income: 0,
-        expenses: 0,
-        barber_commissions: 0,
-        manager_bonus_amount: 0,
-        net_profit: 0
+        gross_service_cents: 0,
+        extra_income_cents: 0,
+        expenses_cents: 0,
+        barber_commissions_cents: 0,
+        manager_bonus_cents: 0,
+        net_profit_cents: 0
       };
     }
 
-    let totalServiceRevenue = 0;
-    let totalBarberCommissions = 0;
+    let totalServiceRevenueCents = 0;
+    let totalBarberCommissionsCents = 0;
 
-    for (const a of appointments) {
-      const price = Number(a.price || 0);
-      const comm = Number(a.commission_amount || 0);
-      totalServiceRevenue += price;
-      totalBarberCommissions += comm;
+    for (const a of completedAppointments) {
+      const priceCents = toCents(a.price);
+      const commCents = a.commission_amount !== undefined && a.commission_amount !== null
+        ? toCents(a.commission_amount)
+        : calcCommissionCents(priceCents, a.commission_pct);
+
+      totalServiceRevenueCents += priceCents;
+      totalBarberCommissionsCents += commCents;
 
       if (a.unit_id && unitStatsMap[a.unit_id]) {
         unitStatsMap[a.unit_id].appointments_count += 1;
-        unitStatsMap[a.unit_id].gross_service_revenue += price;
-        unitStatsMap[a.unit_id].barber_commissions += comm;
+        unitStatsMap[a.unit_id].gross_service_cents += priceCents;
+        unitStatsMap[a.unit_id].barber_commissions_cents += commCents;
       }
     }
 
-    let extraIncome = 0;
-    let totalExpenses = 0;
+    let extraIncomeCents = 0;
+    let totalExpensesCents = 0;
     for (const f of financialEntries) {
-      const amt = Number(f.amount || 0);
+      const amtCents = toCents(f.amount);
       if (f.entry_type === 'income') {
-        extraIncome += amt;
-        if (f.unit_id && unitStatsMap[f.unit_id]) unitStatsMap[f.unit_id].extra_income += amt;
+        extraIncomeCents += amtCents;
+        if (f.unit_id && unitStatsMap[f.unit_id]) unitStatsMap[f.unit_id].extra_income_cents += amtCents;
       } else {
-        totalExpenses += amt;
-        if (f.unit_id && unitStatsMap[f.unit_id]) unitStatsMap[f.unit_id].expenses += amt;
+        totalExpensesCents += amtCents;
+        if (f.unit_id && unitStatsMap[f.unit_id]) unitStatsMap[f.unit_id].expenses_cents += amtCents;
       }
     }
 
-    // Calculate manager bonus per unit
-    let totalManagerBonuses = 0;
+    // Bônus do Gerente da Unidade: calculado sobre a receita de serviços concluídos da unidade (gross_service_cents), sem duplicar
+    let totalManagerBonusesCents = 0;
+    const unitStatsFormatted = [];
     for (const uId of Object.keys(unitStatsMap)) {
       const us = unitStatsMap[uId];
       if (us.manager_barber_id && us.manager_bonus_pct > 0) {
-        us.manager_bonus_amount = Number(((us.gross_service_revenue * us.manager_bonus_pct) / 100).toFixed(2));
-        totalManagerBonuses += us.manager_bonus_amount;
+        us.manager_bonus_cents = calcCommissionCents(us.gross_service_cents, us.manager_bonus_pct);
+        totalManagerBonusesCents += us.manager_bonus_cents;
       }
-      us.net_profit = Number(
-        (us.gross_service_revenue + us.extra_income - us.barber_commissions - us.manager_bonus_amount - us.expenses).toFixed(2)
-      );
+      us.net_profit_cents = us.gross_service_cents + us.extra_income_cents - us.barber_commissions_cents - us.manager_bonus_cents - us.expenses_cents;
+
+      unitStatsFormatted.push({
+        unit_id: us.unit_id,
+        unit_name: us.unit_name,
+        manager_barber_id: us.manager_barber_id,
+        manager_name: us.manager_name,
+        manager_bonus_pct: us.manager_bonus_pct,
+        appointments_count: us.appointments_count,
+        gross_service_revenue: fromCents(us.gross_service_cents),
+        extra_income: fromCents(us.extra_income_cents),
+        expenses: fromCents(us.expenses_cents),
+        barber_commissions: fromCents(us.barber_commissions_cents),
+        manager_bonus_amount: fromCents(us.manager_bonus_cents),
+        net_profit: fromCents(us.net_profit_cents)
+      });
     }
 
-    // Calculate Barber Commissions + Manager Bonus per Barber
+    // Comissões Individuais + Bônus de Gerente por Barbeiro (em centavos)
     const barberStatsMap = {};
     for (const b of barbers) {
-      const managedUnits = units.filter((u) => u.manager_barber_id === b.id);
-      const managerBonus = managedUnits.reduce((acc, u) => {
+      const managedUnits = units.filter((u) => Number(u.manager_barber_id) === Number(b.id));
+      const managerBonusCents = managedUnits.reduce((acc, u) => {
         const us = unitStatsMap[u.id];
-        return acc + (us ? us.manager_bonus_amount : 0);
+        return acc + (us ? us.manager_bonus_cents : 0);
       }, 0);
 
       barberStatsMap[b.id] = {
@@ -1122,58 +1871,79 @@ app.get('/api/admin/reports', async (req, res) => {
         managed_units: managedUnits.map((u) => u.name),
         commission_pct: Number(b.commission_pct || 50),
         appointments_count: 0,
-        gross_produced: 0,
-        service_commission: 0,
-        manager_bonus: Number(managerBonus.toFixed(2)),
-        total_payout: Number(managerBonus.toFixed(2))
+        gross_produced_cents: 0,
+        service_commission_cents: 0,
+        manager_bonus_cents: managerBonusCents
       };
     }
 
-    for (const a of appointments) {
+    for (const a of completedAppointments) {
       if (a.barber_id && barberStatsMap[a.barber_id]) {
         const bs = barberStatsMap[a.barber_id];
-        const price = Number(a.price || 0);
-        const comm = Number(a.commission_amount || 0);
+        const priceCents = toCents(a.price);
+        const commCents = a.commission_amount !== undefined && a.commission_amount !== null
+          ? toCents(a.commission_amount)
+          : calcCommissionCents(priceCents, a.commission_pct);
         bs.appointments_count += 1;
-        bs.gross_produced = Number((bs.gross_produced + price).toFixed(2));
-        bs.service_commission = Number((bs.service_commission + comm).toFixed(2));
-        bs.total_payout = Number((bs.service_commission + bs.manager_bonus).toFixed(2));
+        bs.gross_produced_cents += priceCents;
+        bs.service_commission_cents += commCents;
       }
     }
 
-    // Breakdown by Service & Payment Method
+    const barberStatsFormatted = Object.values(barberStatsMap).map((bs) => ({
+      barber_id: bs.barber_id,
+      full_name: bs.full_name,
+      short_name: bs.short_name,
+      unit_name: bs.unit_name,
+      is_manager: bs.is_manager,
+      managed_units: bs.managed_units,
+      commission_pct: bs.commission_pct,
+      appointments_count: bs.appointments_count,
+      gross_produced: fromCents(bs.gross_produced_cents),
+      service_commission: fromCents(bs.service_commission_cents),
+      manager_bonus: fromCents(bs.manager_bonus_cents),
+      total_payout: fromCents(bs.service_commission_cents + bs.manager_bonus_cents)
+    }));
+
+    // Breakdown por Serviço e Forma de Pagamento (somente concluídos)
     const serviceBreakdown = {};
     const paymentBreakdown = {};
-    for (const a of appointments) {
+    for (const a of completedAppointments) {
+      const priceCents = toCents(a.price);
       const sName = a.service_name || 'Outros';
-      if (!serviceBreakdown[sName]) serviceBreakdown[sName] = { service_name: sName, count: 0, revenue: 0 };
+      if (!serviceBreakdown[sName]) serviceBreakdown[sName] = { service_name: sName, count: 0, revenue_cents: 0 };
       serviceBreakdown[sName].count += 1;
-      serviceBreakdown[sName].revenue = Number((serviceBreakdown[sName].revenue + Number(a.price || 0)).toFixed(2));
+      serviceBreakdown[sName].revenue_cents += priceCents;
 
       const pMethod = a.payment_method || 'PIX';
-      if (!paymentBreakdown[pMethod]) paymentBreakdown[pMethod] = { payment_method: pMethod, count: 0, revenue: 0 };
+      if (!paymentBreakdown[pMethod]) paymentBreakdown[pMethod] = { payment_method: pMethod, count: 0, revenue_cents: 0 };
       paymentBreakdown[pMethod].count += 1;
-      paymentBreakdown[pMethod].revenue = Number((paymentBreakdown[pMethod].revenue + Number(a.price || 0)).toFixed(2));
+      paymentBreakdown[pMethod].revenue_cents += priceCents;
     }
 
-    const grossTotal = Number((totalServiceRevenue + extraIncome).toFixed(2));
-    const netProfit = Number((grossTotal - totalBarberCommissions - totalManagerBonuses - totalExpenses).toFixed(2));
+    const grossTotalCents = totalServiceRevenueCents + extraIncomeCents;
+    const netProfitCents = grossTotalCents - totalBarberCommissionsCents - totalManagerBonusesCents - totalExpensesCents;
 
     res.json({
       summary: {
-        appointments_count: appointments.length,
-        service_revenue: Number(totalServiceRevenue.toFixed(2)),
-        extra_income: Number(extraIncome.toFixed(2)),
-        gross_total: grossTotal,
-        barber_commissions: Number(totalBarberCommissions.toFixed(2)),
-        manager_bonuses: Number(totalManagerBonuses.toFixed(2)),
-        expenses: Number(totalExpenses.toFixed(2)),
-        net_profit: netProfit
+        appointments_count: completedAppointments.length,
+        total_scheduled_count: appointments.filter((a) => a.status !== 'cancelled').length,
+        service_revenue: fromCents(totalServiceRevenueCents),
+        extra_income: fromCents(extraIncomeCents),
+        gross_total: fromCents(grossTotalCents),
+        barber_commissions: fromCents(totalBarberCommissionsCents),
+        manager_bonuses: fromCents(totalManagerBonusesCents),
+        expenses: fromCents(totalExpensesCents),
+        net_profit: fromCents(netProfitCents)
       },
-      unitStats: Object.values(unitStatsMap),
-      barberStats: Object.values(barberStatsMap),
-      serviceBreakdown: Object.values(serviceBreakdown).sort((a, b) => b.revenue - a.revenue),
-      paymentBreakdown: Object.values(paymentBreakdown).sort((a, b) => b.revenue - a.revenue),
+      unitStats: unitStatsFormatted,
+      barberStats: barberStatsFormatted,
+      serviceBreakdown: Object.values(serviceBreakdown)
+        .map((s) => ({ service_name: s.service_name, count: s.count, revenue: fromCents(s.revenue_cents) }))
+        .sort((a, b) => b.revenue - a.revenue),
+      paymentBreakdown: Object.values(paymentBreakdown)
+        .map((p) => ({ payment_method: p.payment_method, count: p.count, revenue: fromCents(p.revenue_cents) }))
+        .sort((a, b) => b.revenue - a.revenue),
       appointments,
       financialEntries
     });
