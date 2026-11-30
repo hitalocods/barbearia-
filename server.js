@@ -6,18 +6,28 @@ const crypto = require('crypto');
 const multer = require('multer');
 const { Pool } = require('pg');
 const { put } = require('@vercel/blob');
-const webpush = require('web-push');
 
-if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
-  try {
-    webpush.setVapidDetails(
-      process.env.VAPID_SUBJECT || 'mailto:admin@studiobarbearia.com',
-      process.env.VAPID_PUBLIC_KEY,
-      process.env.VAPID_PRIVATE_KEY
-    );
-  } catch (err) {
-    console.warn('VAPID setup warning:', err.message);
+let webpushModulePromise = null;
+async function getWebPush() {
+  if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return null;
+  if (!webpushModulePromise) {
+    webpushModulePromise = import('web-push')
+      .then((mod) => {
+        const wp = mod?.default || mod;
+        wp.setVapidDetails(
+          process.env.VAPID_SUBJECT || 'mailto:admin@studiobarbearia.com',
+          process.env.VAPID_PUBLIC_KEY,
+          process.env.VAPID_PRIVATE_KEY
+        );
+        return wp;
+      })
+      .catch((err) => {
+        webpushModulePromise = null;
+        console.warn('VAPID/web-push load warning:', err.message);
+        return null;
+      });
   }
+  return webpushModulePromise;
 }
 
 const app = express();
@@ -700,7 +710,8 @@ function formatDDMM(isoDate) {
 }
 
 async function dispatchAppointmentPushNotification(eventType, appt) {
-  if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY || !appt) {
+  const webpush = await getWebPush();
+  if (!webpush || !appt) {
     return { sent: 0, cleaned: 0 };
   }
   try {
