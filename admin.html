@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Painel Administrativo & Financeiro</title>
   <link rel="manifest" href="/admin.webmanifest" />
   <meta name="theme-color" content="#141413" />
@@ -42,6 +42,8 @@
     body {
       max-width: 100%;
       overflow-x: hidden;
+      -webkit-text-size-adjust: 100%;
+      touch-action: manipulation;
     }
 
     body {
@@ -1982,6 +1984,8 @@
   </div>
 
   <script>
+    document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+
     // =========================================================================
     // CONEXÃO AUTOMÁTICA COM A API (FUNCIONA EM LOCALHOST:3000, LIVE SERVER, FILE:// E VERCEL)
     // =========================================================================

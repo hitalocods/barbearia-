@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Agendamento Online</title>
   <link rel="manifest" href="/manifest.webmanifest" />
   <meta name="theme-color" content="#16794b" />
@@ -43,6 +43,8 @@
       color: var(--text-primary);
       font-family: var(--font-main);
       -webkit-font-smoothing: antialiased;
+      -webkit-text-size-adjust: 100%;
+      touch-action: manipulation;
       overflow-x: hidden;
       padding-left: env(safe-area-inset-left);
       padding-right: env(safe-area-inset-right);
@@ -1724,6 +1726,8 @@
   </main>
 
   <script>
+    document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+
     // =========================================================================
     // DADOS DOS BARBEIROS (CARREGADOS 100% DA API / NEON DB)
     // =========================================================================
