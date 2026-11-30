@@ -2641,7 +2641,7 @@
             return `
               <article class="unit-card ${idx === 0 ? 'selected' : ''}" data-id="${u.id}" data-unit="${u.name}" data-bairro="${u.neighborhood}">
                 <div class="unit-card__media">
-                  <img class="unit-card__img" src="${u.image_url || 'assets/barbers/unit-saci.jpg'}" alt="${u.name}" />
+                  <img class="unit-card__img" src="${u.image_url && !u.image_url.startsWith('/') && !u.image_url.startsWith('http') ? '/' + u.image_url : (u.image_url || '/assets/barbers/unit-saci.jpg')}" alt="${u.name}" />
                   <span class="unit-status-badge">${u.status_badge || 'Aberta agora'}</span>
                   <span class="unit-rating-badge">${u.rating || '★ 4.9'}</span>
                 </div>
@@ -2723,7 +2723,7 @@
             rank: b.rank,
             rating: b.rating || '★ 5.0',
             bio: b.bio || '',
-            image: b.image_url
+            image: b.image_url && !b.image_url.startsWith('/') && !b.image_url.startsWith('http') ? '/' + b.image_url : (b.image_url || '/assets/barbers/barber-1.png')
           }));
           filterBarbersBySelectedUnit();
         } else {

@@ -183,6 +183,7 @@ app.get('/b/:slug', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 
+app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.static(path.join(__dirname), { index: 'index.html' }));
 
 const dbConnectionString =
@@ -446,8 +447,8 @@ async function initDB() {
       await client.query(`
         INSERT INTO units (name, neighborhood, address, rating, status_label, features, image_url, manager_bonus_pct, sort_order)
         VALUES
-          ('Unidade Saci', 'Saci', 'Av. Principal do Saci · Cafeteria espresso, ambiente climatizado e estacionamento próprio.', '★ 4.9', 'Aberta agora', '["Café Espresso", "Ar-condicionado", "6 Barbeiros"]'::jsonb, 'assets/barbers/unit-saci.jpg', 5.00, 1),
-          ('Unidade Promorar', 'Promorar', 'Av. Principal do Promorar · Lounge em couro e madeira, barba terapia com toalha quente e bar.', '★ 5.0', 'Aberta agora', '["Lounge VIP", "Toalha Quente", "6 Barbeiros"]'::jsonb, 'assets/barbers/unit-promorar.jpg', 5.00, 2)
+          ('Unidade Saci', 'Saci', 'Av. Principal do Saci · Cafeteria espresso, ambiente climatizado e estacionamento próprio.', '★ 4.9', 'Aberta agora', '["Café Espresso", "Ar-condicionado", "6 Barbeiros"]'::jsonb, '/assets/barbers/unit-saci.jpg', 5.00, 1),
+          ('Unidade Promorar', 'Promorar', 'Av. Principal do Promorar · Lounge em couro e madeira, barba terapia com toalha quente e bar.', '★ 5.0', 'Aberta agora', '["Lounge VIP", "Toalha Quente", "6 Barbeiros"]'::jsonb, '/assets/barbers/unit-promorar.jpg', 5.00, 2)
       `);
     }
 
@@ -461,12 +462,12 @@ async function initDB() {
       const insertedBarbers = await client.query(`
         INSERT INTO barbers (short_name, full_name, bg_word, rank, rating, bio, image_url, unit_id, is_manager, commission_pct, phone, sort_order)
         VALUES
-          ('Matheus', 'Matheus Oliveira', 'MATHEUS', 'Especialista em Degradê', '★ 4.9', 'Especialista em degradê navalhado, cortes modernos e acabamento preciso na lâmina.', 'assets/barbers/barber-1.png', $1, TRUE, 50.00, '(86) 99911-1001', 1),
-          ('Lucas', 'Lucas Santos', 'LUCAS', 'Afro & Taper Fade', '★ 5.0', 'Referência em cortes afro, taper fade americano, nudred e alinhamento de contorno.', 'assets/barbers/barber-2.png', $2, TRUE, 50.00, '(86) 99911-1002', 2),
-          ('Henrique', 'Henrique Costa', 'HENRIQUE', 'Barba Terapia & Tesoura', '★ 5.0', 'Mestre em barba terapia com toalha quente, cortes clássicos na tesoura e visagismo.', 'assets/barbers/barber-3.png', $1, FALSE, 50.00, '(86) 99911-1003', 3),
-          ('Kaio', 'Kaio Mendes', 'KAIO', 'Platinado & Fade', '★ 4.9', 'Especialista em platinado global, crop texturizado, mid fade e pigmentação natural.', 'assets/barbers/barber-4.png', $2, FALSE, 50.00, '(86) 99911-1004', 4),
-          ('Rafael', 'Rafael Almeida', 'RAFAEL', 'Corte Social & Tesoura', '★ 4.9', 'Especialista em cabelos médios, degradê suave, modelagem de barba e cortes executivos.', 'assets/barbers/barber-5.png', $1, FALSE, 45.00, '(86) 99911-1005', 5),
-          ('Gabriel', 'Gabriel Rocha', 'GABRIEL', 'Navalha & Low Fade', '★ 5.0', 'Precisão na navalha, low drop fade, sobrancelha alinhada e acabamento natural.', 'assets/barbers/barber-6.png', $2, FALSE, 45.00, '(86) 99911-1006', 6)
+          ('Matheus', 'Matheus Oliveira', 'MATHEUS', 'Especialista em Degradê', '★ 4.9', 'Especialista em degradê navalhado, cortes modernos e acabamento preciso na lâmina.', '/assets/barbers/barber-1.png', $1, TRUE, 50.00, '(86) 99911-1001', 1),
+          ('Lucas', 'Lucas Santos', 'LUCAS', 'Afro & Taper Fade', '★ 5.0', 'Referência em cortes afro, taper fade americano, nudred e alinhamento de contorno.', '/assets/barbers/barber-2.png', $2, TRUE, 50.00, '(86) 99911-1002', 2),
+          ('Henrique', 'Henrique Costa', 'HENRIQUE', 'Barba Terapia & Tesoura', '★ 5.0', 'Mestre em barba terapia com toalha quente, cortes clássicos na tesoura e visagismo.', '/assets/barbers/barber-3.png', $1, FALSE, 50.00, '(86) 99911-1003', 3),
+          ('Kaio', 'Kaio Mendes', 'KAIO', 'Platinado & Fade', '★ 4.9', 'Especialista em platinado global, crop texturizado, mid fade e pigmentação natural.', '/assets/barbers/barber-4.png', $2, FALSE, 50.00, '(86) 99911-1004', 4),
+          ('Rafael', 'Rafael Almeida', 'RAFAEL', 'Corte Social & Tesoura', '★ 4.9', 'Especialista em cabelos médios, degradê suave, modelagem de barba e cortes executivos.', '/assets/barbers/barber-5.png', $1, FALSE, 45.00, '(86) 99911-1005', 5),
+          ('Gabriel', 'Gabriel Rocha', 'GABRIEL', 'Navalha & Low Fade', '★ 5.0', 'Precisão na navalha, low drop fade, sobrancelha alinhada e acabamento natural.', '/assets/barbers/barber-6.png', $2, FALSE, 45.00, '(86) 99911-1006', 6)
         RETURNING id, short_name;
       `, [uSaci, uPromorar]);
 

@@ -2,7 +2,7 @@
   "version": 2,
   "functions": {
     "api/index.js": {
-      "includeFiles": "*.html"
+      "includeFiles": "{*.html,sw.js,assets/**}"
     }
   },
   "rewrites": [
