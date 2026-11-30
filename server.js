@@ -1215,13 +1215,10 @@ app.post('/api/admin/barbers', async (req, res) => {
       RETURNING *
     `, [
       computedShort, full_name, finalSlug, computedBg, rank || 'Barbeiro Especialista', rating || '★ 5.0',
-      bio || '', image_url || 'assets/barbers/barber-1.png', unit_id || null,
-      Boolean(is_manager), Number(commission_pct ?? 50), phone || '', active !== false
+      bio || '', image_url || '/assets/barbers/barber-1.png', unit_id || null,
+      false, Number(commission_pct ?? 50), phone || '', active !== false
     ]);
 
-    if (is_manager && unit_id) {
-      await client.query('UPDATE units SET manager_barber_id = $1 WHERE id = $2', [result.rows[0].id, unit_id]);
-    }
     await client.query('COMMIT');
     res.json(result.rows[0]);
   } catch (err) {
@@ -1237,9 +1234,10 @@ app.put('/api/admin/barbers/:id', async (req, res) => {
   try {
     await client.query('BEGIN');
     const { id } = req.params;
-    const { short_name, full_name, slug, bg_word, rank, rating, bio, image_url, unit_id, is_manager, commission_pct, phone, active } = req.body;
+    const { short_name, full_name, slug, bg_word, rank, rating, bio, image_url, unit_id, commission_pct, phone, active } = req.body;
     const computedShort = short_name || full_name.split(' ')[0];
     const computedBg = (bg_word || computedShort).toUpperCase();
+    const newCommPct = Number(commission_pct ?? 50);
     let finalSlug = sanitizeSlug(slug || computedShort);
     const dupCheck = await client.query('SELECT id FROM barbers WHERE slug = $1 AND id <> $2', [finalSlug, id]);
     if (dupCheck.rows.length) {
@@ -1255,13 +1253,18 @@ app.put('/api/admin/barbers/:id', async (req, res) => {
       RETURNING *
     `, [
       computedShort, full_name, finalSlug, computedBg, rank, rating || '★ 5.0',
-      bio || '', image_url, unit_id || null, Boolean(is_manager),
-      Number(commission_pct ?? 50), phone || '', active !== false, id
+      bio || '', image_url, unit_id || null, false,
+      newCommPct, phone || '', active !== false, id
     ]);
 
-    if (is_manager && unit_id) {
-      await client.query('UPDATE units SET manager_barber_id = $1 WHERE id = $2', [id, unit_id]);
-    }
+    // Recalcula comissão nos agendamentos do barbeiro ao alterar % de comissão
+    await client.query(`
+      UPDATE appointments
+      SET commission_pct = $1,
+          commission_amount = ROUND((price * $1) / 100.0, 2)
+      WHERE barber_id = $2
+    `, [newCommPct, id]);
+
     await client.query('COMMIT');
     res.json(result.rows[0]);
   } catch (err) {
@@ -1947,54 +1950,44 @@ app.get('/api/admin/reports', async (req, res) => {
       }
     }
 
-    // Bônus do Gerente da Unidade: calculado sobre a receita de serviços concluídos da unidade (gross_service_cents), sem duplicar
-    let totalManagerBonusesCents = 0;
+    const totalManagerBonusesCents = 0;
     const unitStatsFormatted = [];
     for (const uId of Object.keys(unitStatsMap)) {
       const us = unitStatsMap[uId];
-      if (us.manager_barber_id && us.manager_bonus_pct > 0) {
-        us.manager_bonus_cents = calcCommissionCents(us.gross_service_cents, us.manager_bonus_pct);
-        totalManagerBonusesCents += us.manager_bonus_cents;
-      }
-      us.net_profit_cents = us.gross_service_cents + us.extra_income_cents - us.barber_commissions_cents - us.manager_bonus_cents - us.expenses_cents;
+      us.manager_bonus_cents = 0;
+      us.net_profit_cents = us.gross_service_cents + us.extra_income_cents - us.barber_commissions_cents - us.expenses_cents;
 
       unitStatsFormatted.push({
         unit_id: us.unit_id,
         unit_name: us.unit_name,
-        manager_barber_id: us.manager_barber_id,
-        manager_name: us.manager_name,
-        manager_bonus_pct: us.manager_bonus_pct,
+        manager_barber_id: null,
+        manager_name: '',
+        manager_bonus_pct: 0,
         appointments_count: us.appointments_count,
         gross_service_revenue: fromCents(us.gross_service_cents),
         extra_income: fromCents(us.extra_income_cents),
         expenses: fromCents(us.expenses_cents),
         barber_commissions: fromCents(us.barber_commissions_cents),
-        manager_bonus_amount: fromCents(us.manager_bonus_cents),
+        manager_bonus_amount: 0,
         net_profit: fromCents(us.net_profit_cents)
       });
     }
 
-    // Comissões Individuais + Bônus de Gerente por Barbeiro (em centavos)
+    // Comissões Individuais por Barbeiro (em centavos)
     const barberStatsMap = {};
     for (const b of barbers) {
-      const managedUnits = units.filter((u) => Number(u.manager_barber_id) === Number(b.id));
-      const managerBonusCents = managedUnits.reduce((acc, u) => {
-        const us = unitStatsMap[u.id];
-        return acc + (us ? us.manager_bonus_cents : 0);
-      }, 0);
-
       barberStatsMap[b.id] = {
         barber_id: b.id,
         full_name: b.full_name,
         short_name: b.short_name,
         unit_name: b.unit_name || 'Todas as Unidades',
-        is_manager: b.is_manager || managedUnits.length > 0,
-        managed_units: managedUnits.map((u) => u.name),
+        is_manager: false,
+        managed_units: [],
         commission_pct: Number(b.commission_pct || 50),
         appointments_count: 0,
         gross_produced_cents: 0,
         service_commission_cents: 0,
-        manager_bonus_cents: managerBonusCents
+        manager_bonus_cents: 0
       };
     }
 
@@ -2016,14 +2009,14 @@ app.get('/api/admin/reports', async (req, res) => {
       full_name: bs.full_name,
       short_name: bs.short_name,
       unit_name: bs.unit_name,
-      is_manager: bs.is_manager,
-      managed_units: bs.managed_units,
+      is_manager: false,
+      managed_units: [],
       commission_pct: bs.commission_pct,
       appointments_count: bs.appointments_count,
       gross_produced: fromCents(bs.gross_produced_cents),
       service_commission: fromCents(bs.service_commission_cents),
-      manager_bonus: fromCents(bs.manager_bonus_cents),
-      total_payout: fromCents(bs.service_commission_cents + bs.manager_bonus_cents)
+      manager_bonus: 0,
+      total_payout: fromCents(bs.service_commission_cents)
     }));
 
     // Breakdown por Serviço e Forma de Pagamento (somente concluídos)
@@ -2043,7 +2036,7 @@ app.get('/api/admin/reports', async (req, res) => {
     }
 
     const grossTotalCents = totalServiceRevenueCents + extraIncomeCents;
-    const netProfitCents = grossTotalCents - totalBarberCommissionsCents - totalManagerBonusesCents - totalExpensesCents;
+    const netProfitCents = grossTotalCents - totalBarberCommissionsCents - totalExpensesCents;
 
     res.json({
       summary: {

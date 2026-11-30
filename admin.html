@@ -1390,7 +1390,7 @@
         </button>
         <button type="button" class="adm-nav-btn" data-tab="tabUnidades">
           <span>🏪</span>
-          <span>Unidades & Gerentes</span>
+          <span>Unidades</span>
         </button>
         <button type="button" class="adm-nav-btn" data-tab="tabBarbeiros">
           <span>✂️</span>
@@ -1606,11 +1606,6 @@
           <div class="kpi-sub">Soma das comissões por serviço</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Bônus Barbeiros Gerentes</div>
-          <div class="kpi-value" id="kpiManagerBonuses" style="color: var(--accent-blue);">R$ 0,00</div>
-          <div class="kpi-sub">Comissão de gerência por unidade</div>
-        </div>
-        <div class="kpi-card">
           <div class="kpi-label">Despesas Lançadas</div>
           <div class="kpi-value" id="kpiExpenses" style="color: var(--accent-red);">R$ 0,00</div>
           <div class="kpi-sub">Insumos, contas, manutenção</div>
@@ -1618,16 +1613,16 @@
         <div class="kpi-card">
           <div class="kpi-label">Lucro Líquido (Caixa)</div>
           <div class="kpi-value" id="kpiNetProfit" style="color: var(--accent-green);">R$ 0,00</div>
-          <div class="kpi-sub">Bruto total − comissões − bônus − despesas</div>
+          <div class="kpi-sub">Bruto total − comissões − despesas</div>
         </div>
       </div>
 
-      <!-- TABELA DE COMISSÃO DOS BARBEIROS + BARBEIRO GERENTE DE CADA UNIDADE -->
+      <!-- TABELA DE COMISSÃO DOS BARBEIROS -->
       <div class="panel-card">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">Comissão dos Barbeiros & Barbeiros Gerentes</h2>
-            <p style="font-size: 12.5px; color: var(--text-secondary);">Cálculo automático de comissão individual por atendimento + bônus do gerente da unidade</p>
+            <h2 class="panel-title">Comissão dos Barbeiros</h2>
+            <p style="font-size: 12.5px; color: var(--text-secondary);">Cálculo automático de comissão individual por atendimento concluído</p>
           </div>
           <button type="button" class="btn-outline" onclick="openBarberModal(null)">+ Novo Barbeiro</button>
         </div>
@@ -1638,12 +1633,9 @@
               <tr>
                 <th>Barbeiro</th>
                 <th>Unidade Base</th>
-                <th>Cargo / Função</th>
                 <th>Atendimentos</th>
                 <th>Total Produzido</th>
                 <th>% Comissão</th>
-                <th>Comissão Serviços</th>
-                <th>Bônus Gerente</th>
                 <th>Total a Receber</th>
                 <th>Ações</th>
               </tr>
@@ -1690,7 +1682,7 @@
       <div class="panel-card">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">Desempenho por Unidade & Barbeiro Gerente</h2>
+            <h2 class="panel-title">Desempenho por Unidade</h2>
             <p style="font-size: 12.5px; color: var(--text-secondary);">Resumo consolidado por barbearia no período selecionado (Dia, Semana, Mês ou Ano)</p>
           </div>
           <button type="button" class="btn-green" id="exportFullPdfBtn">📄 Abrir / Baixar Relatório em PDF</button>
@@ -1701,12 +1693,10 @@
             <thead>
               <tr>
                 <th>Unidade</th>
-                <th>Barbeiro Gerente</th>
                 <th>Atendimentos</th>
                 <th>Receita de Serviços</th>
                 <th>Receitas Extras</th>
                 <th>Comissões Barbeiros</th>
-                <th>Bônus Gerente</th>
                 <th>Despesas</th>
                 <th>Lucro Líquido</th>
                 <th>Ações</th>
@@ -1757,14 +1747,14 @@
     </section>
 
     <!-- =====================================================================
-         ABA 4: UNIDADES & BARBEIRO GERENTE DE CADA UNIDADE
+         ABA 4: UNIDADES DA BARBEARIA
          ===================================================================== -->
     <section class="adm-tab-pane" id="tabUnidades">
       <div class="panel-card">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">Unidades da Barbearia & Barbeiro Gerente</h2>
-            <p style="font-size: 12.5px; color: var(--text-secondary);">Edite fotos, endereços, bairros e defina o Barbeiro Gerente de cada unidade</p>
+            <h2 class="panel-title">Unidades da Barbearia</h2>
+            <p style="font-size: 12.5px; color: var(--text-secondary);">Edite fotos, endereços e bairros de cada unidade</p>
           </div>
           <button type="button" class="btn-primary" id="newUnitBtn">+ Nova Unidade</button>
         </div>
@@ -1774,14 +1764,14 @@
     </section>
 
     <!-- =====================================================================
-         ABA 5: EQUIPE DE BARBEIROS (FOTOS, COMISSÃO, GERÊNCIA)
+         ABA 5: EQUIPE DE BARBEIROS (FOTOS E COMISSÕES)
          ===================================================================== -->
     <section class="adm-tab-pane" id="tabBarbeiros">
       <div class="panel-card">
         <div class="panel-header">
           <div>
             <h2 class="panel-title">Equipe de Barbeiros</h2>
-            <p style="font-size: 12.5px; color: var(--text-secondary);">Cadastre barbeiros, atualize fotos, altere % de comissão e defina gerentes</p>
+            <p style="font-size: 12.5px; color: var(--text-secondary);">Cadastre barbeiros, atualize fotos e altere % de comissão</p>
           </div>
           <button type="button" class="btn-primary" id="newBarberBtn">+ Novo Barbeiro</button>
         </div>
@@ -2102,7 +2092,7 @@
       tabAgenda: 'Agenda & Calendário Geral',
       tabFinanceiro: 'Gestão Financeira & Comissões',
       tabRelatorios: 'Relatórios Completos & Exportação PDF',
-      tabUnidades: 'Unidades & Barbeiros Gerentes',
+      tabUnidades: 'Unidades da Barbearia',
       tabBarbeiros: 'Equipe de Barbeiros & Comissões',
       tabServicos: 'Catálogo de Serviços & Grade de Horários',
       tabBloqueios: 'Folgas & Bloqueios por Barbeiro',
@@ -2307,7 +2297,6 @@
       document.getElementById('kpiExtraIncome').textContent = fmtBRL(data.summary.extra_income);
       document.getElementById('kpiGrossTotal').textContent = fmtBRL(data.summary.gross_total);
       document.getElementById('kpiBarberCommissions').textContent = fmtBRL(data.summary.barber_commissions);
-      document.getElementById('kpiManagerBonuses').textContent = fmtBRL(data.summary.manager_bonuses);
       document.getElementById('kpiExpenses').textContent = fmtBRL(data.summary.expenses);
       document.getElementById('kpiNetProfit').textContent = fmtBRL(data.summary.net_profit);
 
@@ -2344,7 +2333,7 @@
       }
 
       applyReportDataToDOM({
-        summary: { appointments_count: 0, service_revenue: 0, extra_income: 0, gross_total: 0, barber_commissions: 0, manager_bonuses: 0, expenses: 0, net_profit: 0 },
+        summary: { appointments_count: 0, service_revenue: 0, extra_income: 0, gross_total: 0, barber_commissions: 0, expenses: 0, net_profit: 0 },
         unitStats: [],
         barberStats: [],
         serviceBreakdown: [],
@@ -2715,16 +2704,9 @@
         <tr>
           <td><strong>${b.full_name}</strong></td>
           <td>${b.unit_name}</td>
-          <td>
-            ${b.is_manager
-              ? `<span class="badge badge-manager">★ Barbeiro Gerente ${b.managed_units.length ? '(' + b.managed_units.join(', ') + ')' : ''}</span>`
-              : `<span style="color:var(--text-secondary);font-size:12px;">Barbeiro Profissional</span>`}
-          </td>
           <td>${b.appointments_count}</td>
           <td>${fmtBRL(b.gross_produced)}</td>
           <td>${b.commission_pct}%</td>
-          <td>${fmtBRL(b.service_commission)}</td>
-          <td style="color:var(--accent-blue);font-weight:700;">${fmtBRL(b.manager_bonus)}</td>
           <td><strong style="color:var(--accent-green);font-size:14.5px;">${fmtBRL(b.total_payout)}</strong></td>
           <td>
             <button type="button" class="btn-outline" onclick="openBarberModal(${b.barber_id || b.id})">Editar</button>
@@ -2770,12 +2752,10 @@
       tbody.innerHTML = unitStats.map((u) => `
         <tr>
           <td><strong>${u.unit_name}</strong></td>
-          <td><span class="badge badge-manager">★ ${u.manager_name} (${u.manager_bonus_pct}%)</span></td>
           <td>${u.appointments_count}</td>
           <td>${fmtBRL(u.gross_service_revenue)}</td>
           <td>${fmtBRL(u.extra_income)}</td>
           <td>${fmtBRL(u.barber_commissions)}</td>
-          <td>${fmtBRL(u.manager_bonus_amount)}</td>
           <td style="color:var(--accent-red);">${fmtBRL(u.expenses)}</td>
           <td><strong style="color:var(--accent-green);font-size:14.5px;">${fmtBRL(u.net_profit)}</strong></td>
           <td>
@@ -2824,13 +2804,12 @@
               <div>
                 <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Bairro ${u.neighborhood}</div>
                 <h3 style="font-size:17px;font-weight:800;">${u.name}</h3>
-                <span class="badge badge-manager" style="margin-top:4px;">★ Gerente: ${u.manager_name || 'Não definido'} (${Number(u.manager_bonus_pct || 5)}%)</span>
               </div>
             </div>
             <p style="font-size:12.5px;color:var(--text-secondary);margin-top:10px;line-height:1.45;">${u.address}</p>
           </div>
           <div style="display:flex;gap:8px;justify-content:flex-end;">
-            <button type="button" class="btn-outline" onclick="openUnitModal(${u.id})">Editar Unidade / Gerente</button>
+            <button type="button" class="btn-outline" onclick="openUnitModal(${u.id})">Editar Unidade</button>
             <button type="button" class="btn-danger" onclick="deleteUnit(${u.id})">Excluir</button>
           </div>
         </div>
@@ -2853,7 +2832,6 @@
                 <div style="font-size:12px;color:var(--text-secondary);">${b.rank} · ${b.unit_name || 'Todas as Unidades'}</div>
                 <div style="display:flex;gap:6px;margin-top:5px;flex-wrap:wrap;">
                   <span class="badge badge-completed">Comissão: ${Number(b.commission_pct)}%</span>
-                  ${b.is_manager ? '<span class="badge badge-manager">★ Barbeiro Gerente</span>' : ''}
                   ${b.phone ? `<span class="badge badge-confirmed">📱 ${b.phone}</span>` : ''}
                 </div>
               </div>
@@ -3195,7 +3173,7 @@
       await loadReportsAndAgenda();
     }
 
-    // 3. Modal Unidade & Barbeiro Gerente
+    // 3. Modal Unidade
     function openUnitModal(unitId = null) {
       const u = unitId ? stateUnits.find((x) => Number(x.id) === Number(unitId)) : null;
       openModal(
@@ -3213,24 +3191,13 @@
             <label>Endereço e Descrição</label>
             <input type="text" id="mUnitAddr" value="${u ? u.address : ''}" required />
           </div>
-          <div class="form-group">
-            <label>Barbeiro Gerente da Unidade</label>
-            <select id="mUnitManager">
-              <option value="">Sem gerente</option>
-              ${stateBarbers.map((b) => `<option value="${b.id}" ${u && Number(u.manager_barber_id) === Number(b.id) ? 'selected' : ''}>${b.full_name}</option>`).join('')}
-            </select>
-          </div>
-          <div class="form-group">
-            <label>% Bônus do Gerente (sobre a unidade)</label>
-            <input type="number" step="0.5" id="mUnitBonus" value="${u ? Number(u.manager_bonus_pct || 5) : 5}" />
-          </div>
           <div class="form-group full">
             <label>Diferenciais (separados por vírgula)</label>
             <input type="text" id="mUnitFeatures" value="${u && Array.isArray(u.features) ? u.features.join(', ') : 'Café Espresso, Ar-condicionado'}" />
           </div>
           <div class="form-group full">
             <label>Foto da Unidade (link ou enviar imagem)</label>
-            <input type="text" id="mUnitImg" value="${u ? u.image_url : 'assets/barbers/unit-saci.jpg'}" />
+            <input type="text" id="mUnitImg" value="${u ? u.image_url : '/assets/barbers/unit-saci.jpg'}" />
             <input type="file" accept="image/*" style="margin-top:6px;" onchange="uploadFileToBlob(this, 'mUnitImg', 'mUnitBlobStatus')" />
             <small id="mUnitBlobStatus" style="color:var(--accent-green);font-weight:600;"></small>
           </div>
@@ -3240,8 +3207,8 @@
             name: document.getElementById('mUnitName').value,
             neighborhood: document.getElementById('mUnitBairro').value,
             address: document.getElementById('mUnitAddr').value,
-            manager_barber_id: document.getElementById('mUnitManager').value ? Number(document.getElementById('mUnitManager').value) : null,
-            manager_bonus_pct: Number(document.getElementById('mUnitBonus').value || 5),
+            manager_barber_id: null,
+            manager_bonus_pct: 0,
             features: document.getElementById('mUnitFeatures').value,
             image_url: document.getElementById('mUnitImg').value,
             active: true
@@ -3297,16 +3264,9 @@
               ${stateUnits.map((u) => `<option value="${u.id}" ${b && Number(b.unit_id) === Number(u.id) ? 'selected' : ''}>${u.name}</option>`).join('')}
             </select>
           </div>
-          <div class="form-group">
+          <div class="form-group full">
             <label>% de Comissão por Serviço</label>
             <input type="number" step="1" id="mBarbComm" value="${b ? Number(b.commission_pct) : 50}" required />
-          </div>
-          <div class="form-group">
-            <label>É Barbeiro Gerente da Unidade?</label>
-            <select id="mBarbManager">
-              <option value="false" ${b && !b.is_manager ? 'selected' : ''}>Não (Barbeiro Profissional)</option>
-              <option value="true" ${b && b.is_manager ? 'selected' : ''}>Sim (★ Barbeiro Gerente)</option>
-            </select>
           </div>
           <div class="form-group full">
             <label>Biografia / Descrição</label>
@@ -3314,7 +3274,7 @@
           </div>
           <div class="form-group full">
             <label>Foto do Barbeiro (link ou enviar imagem)</label>
-            <input type="text" id="mBarbImg" value="${b ? b.image_url : 'assets/barbers/barber-1.png'}" />
+            <input type="text" id="mBarbImg" value="${b ? b.image_url : '/assets/barbers/barber-1.png'}" />
             <input type="file" accept="image/*" style="margin-top:6px;" onchange="uploadFileToBlob(this, 'mBarbImg', 'mBarbBlobStatus')" />
             <small id="mBarbBlobStatus" style="color:var(--accent-green);font-weight:600;"></small>
           </div>
@@ -3328,7 +3288,7 @@
             rank: document.getElementById('mBarbRank').value,
             unit_id: Number(document.getElementById('mBarbUnit').value),
             commission_pct: Number(document.getElementById('mBarbComm').value),
-            is_manager: document.getElementById('mBarbManager').value === 'true',
+            is_manager: false,
             bio: document.getElementById('mBarbBio').value,
             image_url: document.getElementById('mBarbImg').value,
             active: true
@@ -3600,42 +3560,55 @@
     // =========================================================================
     // EXPORTAÇÃO COMPLETA EM PDF (ABRE DIREITO EM NOVA ABA + PERMITE BAIXAR)
     // =========================================================================
-    function exportReportToPDF() {
-      if (!window.jspdf) {
+    function ensurePdfSectionSpace(doc, minSpaceMm = 28) {
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const baseY = doc.lastAutoTable ? doc.lastAutoTable.finalY + 9 : 32;
+      if (baseY + minSpaceMm > pageHeight - 10) {
+        doc.addPage();
+        return 18;
+      }
+      return baseY;
+    }
+
+    async function exportReportToPDF() {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
         alert('Biblioteca de PDF ainda está carregando. Tente novamente em 1 segundo.');
         return;
       }
 
+      if (!lastReportData) {
+        await loadReportsAndAgenda();
+      }
+
       const d = lastReportData || {
-        summary: { appointments_count: 0, service_revenue: 0, extra_income: 0, gross_total: 0, barber_commissions: 0, manager_bonuses: 0, expenses: 0, net_profit: 0 },
+        summary: { appointments_count: 0, service_revenue: 0, extra_income: 0, gross_total: 0, barber_commissions: 0, expenses: 0, net_profit: 0 },
         unitStats: stateUnits.map((u) => ({
           unit_name: u.name,
-          manager_name: u.manager_name || 'Gerente',
-          manager_bonus_pct: u.manager_bonus_pct || 5,
           appointments_count: 0,
           gross_service_revenue: 0,
           extra_income: 0,
           barber_commissions: 0,
-          manager_bonus_amount: 0,
           expenses: 0,
           net_profit: 0
         })),
         barberStats: stateBarbers.map((b) => ({
           full_name: b.full_name,
           unit_name: b.unit_name || 'Unidade Saci',
-          is_manager: b.is_manager,
           appointments_count: 0,
           gross_produced: 0,
           commission_pct: b.commission_pct,
-          service_commission: 0,
-          manager_bonus: 0,
           total_payout: 0
         })),
-        appointments: stateExpedienteAppts || []
+        appointments: stateExpedienteAppts || [],
+        financialEntries: []
       };
 
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+      if (typeof doc.autoTable !== 'function') {
+        alert('Plugin de tabelas do PDF ainda está carregando. Tente novamente em 1 segundo.');
+        return;
+      }
 
       // Cabeçalho elegante escuro
       const shopTitleUpper = (stateShopSettings?.name || 'BARBEARIA').toUpperCase();
@@ -3655,14 +3628,13 @@
       // Resumo Geral
       doc.autoTable({
         startY: 32,
-        head: [['Atend.', 'Receita Servicos', 'Receitas Extras', 'Bruto Total', 'Comissoes Barbeiros', 'Bonus Gerentes', 'Despesas', 'Lucro Liquido (Caixa)']],
+        head: [['Atend. Concl.', 'Receita Servicos', 'Receitas Extras', 'Bruto Total', 'Comissoes Barbeiros', 'Despesas', 'Lucro Liquido (Caixa)']],
         body: [[
-          String(d.summary.appointments_count),
+          String(d.summary.appointments_count || 0),
           fmtBRL(d.summary.service_revenue),
           fmtBRL(d.summary.extra_income),
           fmtBRL(d.summary.gross_total),
           fmtBRL(d.summary.barber_commissions),
-          fmtBRL(d.summary.manager_bonuses),
           fmtBRL(d.summary.expenses),
           fmtBRL(d.summary.net_profit)
         ]],
@@ -3671,80 +3643,114 @@
         headStyles: { fillColor: [20, 20, 19], textColor: [255, 255, 255] }
       });
 
-      // 1. Unidades e Gerentes
+      // 1. Desempenho por Unidade
+      let secY = ensurePdfSectionSpace(doc, 32);
       doc.setFontSize(11.5);
       doc.setTextColor(20, 20, 19);
-      doc.text('1. Desempenho por Unidade e Barbeiro Gerente', 14, doc.lastAutoTable.finalY + 9);
+      doc.text('1. Desempenho por Unidade', 14, secY);
 
       doc.autoTable({
-        startY: doc.lastAutoTable.finalY + 12,
-        head: [['Unidade', 'Barbeiro Gerente', 'Atend.', 'Receita Servicos', 'Receitas Extras', 'Bruto Total', 'Comissoes', 'Bonus Gerente', 'Despesas', 'Lucro Liquido']],
-        body: d.unitStats.map((u) => [
-          u.unit_name,
-          `${u.manager_name} (${u.manager_bonus_pct}%)`,
-          String(u.appointments_count),
-          fmtBRL(u.gross_service_revenue),
-          fmtBRL(u.extra_income),
-          fmtBRL(Number(u.gross_service_revenue || 0) + Number(u.extra_income || 0)),
-          fmtBRL(u.barber_commissions),
-          fmtBRL(u.manager_bonus_amount),
-          fmtBRL(u.expenses),
-          fmtBRL(u.net_profit)
-        ]),
+        startY: secY + 3,
+        head: [['Unidade', 'Atend.', 'Receita Servicos', 'Receitas Extras', 'Bruto Total', 'Comissoes', 'Despesas', 'Lucro Liquido']],
+        body: d.unitStats.length
+          ? d.unitStats.map((u) => [
+              u.unit_name,
+              String(u.appointments_count),
+              fmtBRL(u.gross_service_revenue),
+              fmtBRL(u.extra_income),
+              fmtBRL(Number(u.gross_service_revenue || 0) + Number(u.extra_income || 0)),
+              fmtBRL(u.barber_commissions),
+              fmtBRL(u.expenses),
+              fmtBRL(u.net_profit)
+            ])
+          : [['-', '0', 'R$ 0,00', 'R$ 0,00', 'R$ 0,00', 'R$ 0,00', 'R$ 0,00', 'R$ 0,00']],
         theme: 'striped',
         styles: { fontSize: 9, cellPadding: 3 },
         headStyles: { fillColor: [22, 121, 75] }
       });
 
-      // 2. Comissões por Barbeiro
-      doc.text('2. Comissoes dos Barbeiros e Bonus de Gerencia', 14, doc.lastAutoTable.finalY + 9);
+      // 2. Comissões dos Barbeiros
+      secY = ensurePdfSectionSpace(doc, 32);
+      doc.setFontSize(11.5);
+      doc.setTextColor(20, 20, 19);
+      doc.text('2. Comissoes dos Barbeiros', 14, secY);
 
       doc.autoTable({
-        startY: doc.lastAutoTable.finalY + 12,
-        head: [['Barbeiro', 'Unidade', 'Funcao', 'Atend.', 'Total Produzido', '% Comissao', 'Comissao Servicos', 'Bonus Gerente', 'Total a Receber']],
-        body: d.barberStats.map((b) => [
-          b.full_name,
-          b.unit_name,
-          b.is_manager ? 'Barbeiro Gerente' : 'Barbeiro Profissional',
-          String(b.appointments_count),
-          fmtBRL(b.gross_produced),
-          `${b.commission_pct}%`,
-          fmtBRL(b.service_commission),
-          fmtBRL(b.manager_bonus),
-          fmtBRL(b.total_payout)
-        ]),
+        startY: secY + 3,
+        head: [['Barbeiro', 'Unidade', 'Atend.', 'Total Produzido', '% Comissao', 'Total a Receber']],
+        body: d.barberStats.length
+          ? d.barberStats.map((b) => [
+              b.full_name,
+              b.unit_name,
+              String(b.appointments_count),
+              fmtBRL(b.gross_produced),
+              `${b.commission_pct}%`,
+              fmtBRL(b.total_payout)
+            ])
+          : [['-', '-', '0', 'R$ 0,00', '0%', 'R$ 0,00']],
         theme: 'striped',
         styles: { fontSize: 9.5, cellPadding: 3.2 },
         headStyles: { fillColor: [20, 20, 19] }
       });
 
       // 3. Lista de Atendimentos
-      doc.text('3. Detalhamento de Atendimentos no Periodo', 14, doc.lastAutoTable.finalY + 9);
+      const statusTextMap = { completed: 'Concluido', confirmed: 'Agendado', cancelled: 'Cancelado' };
+      secY = ensurePdfSectionSpace(doc, 32);
+      doc.setFontSize(11.5);
+      doc.setTextColor(20, 20, 19);
+      doc.text('3. Detalhamento de Atendimentos no Periodo', 14, secY);
 
       doc.autoTable({
-        startY: doc.lastAutoTable.finalY + 12,
-        head: [['Data / Hora', 'Cliente', 'Telefone', 'Unidade', 'Barbeiro', 'Servico', 'Pagamento', 'Valor']],
+        startY: secY + 3,
+        head: [['Data / Hora', 'Cliente', 'Unidade', 'Barbeiro', 'Servico', 'Status', 'Pagto', 'Valor', 'Comissao']],
         body: d.appointments.length
           ? d.appointments.map((a) => [
-              `${fmtDateBR(a.date_iso)} as ${a.appointment_time}`,
+              `${fmtDateBR(a.date_iso)} ${a.appointment_time}`,
               a.client_name,
-              a.client_phone || '-',
               a.unit_name,
               a.barber_name,
               a.service_name,
+              statusTextMap[a.status] || a.status || '-',
               a.payment_method || 'PIX',
-              fmtBRL(a.price)
+              fmtBRL(a.price),
+              fmtBRL(a.commission_amount)
             ])
-          : [['-', 'Nenhum agendamento registrado neste periodo', '-', '-', '-', '-', '-', 'R$ 0,00']],
+          : [['-', 'Nenhum agendamento registrado neste periodo', '-', '-', '-', '-', '-', 'R$ 0,00', 'R$ 0,00']],
         theme: 'grid',
-        styles: { fontSize: 9, cellPadding: 3 },
+        styles: { fontSize: 8.5, cellPadding: 2.6 },
         headStyles: { fillColor: [87, 86, 82] }
+      });
+
+      // 4. Livro Caixa — Receitas Extras e Despesas
+      const finList = d.financialEntries || [];
+      secY = ensurePdfSectionSpace(doc, 32);
+      doc.setFontSize(11.5);
+      doc.setTextColor(20, 20, 19);
+      doc.text('4. Livro Caixa — Receitas Extras e Despesas', 14, secY);
+
+      doc.autoTable({
+        startY: secY + 3,
+        head: [['Data', 'Tipo', 'Categoria', 'Descricao', 'Unidade', 'Pagto', 'Valor']],
+        body: finList.length
+          ? finList.map((f) => [
+              fmtDateBR(f.date_iso),
+              f.entry_type === 'income' ? 'Entrada Extra' : 'Despesa',
+              f.category || '-',
+              f.description || '-',
+              `${f.unit_name || 'Geral'}${f.barber_name ? ' · ' + f.barber_name : ''}`,
+              f.payment_method || 'PIX',
+              `${f.entry_type === 'income' ? '+' : '-'} ${fmtBRL(f.amount)}`
+            ])
+          : [['-', '-', '-', 'Nenhum lancamento extra registrado neste periodo', '-', '-', 'R$ 0,00']],
+        theme: 'grid',
+        styles: { fontSize: 8.5, cellPadding: 2.6 },
+        headStyles: { fillColor: [20, 20, 19] }
       });
 
       const safeShopSlug = (stateShopSettings?.name || 'barbearia').toLowerCase().replace(/[^a-z0-9]+/g, '-');
       const fileName = `relatorio-${safeShopSlug}-${filterStartDate.value || 'atual'}.pdf`;
 
-      // Abre diretamente o PDF em uma nova aba para visualização imediata no celular/PC
+      // Abre diretamente o PDF em uma nova aba e aciona download como fallback se popup for bloqueado
       try {
         const blob = doc.output('blob');
         const blobUrl = URL.createObjectURL(blob);
@@ -3752,6 +3758,7 @@
         if (!opened) {
           doc.save(fileName);
         }
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 120000);
       } catch (_) {
         doc.save(fileName);
       }
