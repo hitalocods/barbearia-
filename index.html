@@ -2588,11 +2588,36 @@
       }
     }
 
+    async function fetchBootstrapWithRetry(maxAttempts = 2) {
+      let lastErr = null;
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+          const res = await apiFetch('/api/public/bootstrap');
+          if (res.ok) {
+            return await res.json();
+          }
+          const errBody = await res.json().catch(() => ({}));
+          const msg = errBody.details || errBody.error || `Erro HTTP ${res.status}`;
+          lastErr = new Error(msg);
+          if (res.status < 500 || attempt === maxAttempts) {
+            throw lastErr;
+          }
+        } catch (err) {
+          lastErr = err;
+          if (attempt === maxAttempts) throw err;
+        }
+        await new Promise((r) => setTimeout(r, 500));
+      }
+      throw lastErr || new Error('Falha ao carregar dados da barbearia.');
+    }
+
     async function syncFromBackend() {
+      const nbSelector = document.getElementById('neighborhoodSelector');
+      const sList = document.getElementById('servicesList');
+      const timeContainer = document.getElementById('timePeriodsContainer');
+
       try {
-        const res = await apiFetch('/api/public/bootstrap');
-        if (!res.ok) return;
-        const data = await res.json();
+        const data = await fetchBootstrapWithRetry(2);
 
         if (data.settings) {
           applyPublicShopSettings(data.settings);
@@ -2606,7 +2631,6 @@
         // 1. Sincroniza Unidades e Filtro de Bairros
         if (data.units && data.units.length) {
           const neighborhoods = [...new Set(data.units.map((u) => u.neighborhood).filter(Boolean))];
-          const nbSelector = document.getElementById('neighborhoodSelector');
           if (nbSelector) {
             nbSelector.innerHTML = `<button type="button" class="neighborhood-pill active" data-bairro="all">Todos os bairros</button>` +
               neighborhoods.map((nb) => `<button type="button" class="neighborhood-pill" data-bairro="${nb}">${nb}</button>`).join('');
@@ -2673,6 +2697,15 @@
               });
             });
           }
+        } else {
+          if (nbSelector) {
+            nbSelector.innerHTML = `<button type="button" class="neighborhood-pill active" data-bairro="all">Todas as unidades</button>`;
+          }
+          unitsGrid.innerHTML = `
+            <div style="grid-column: 1 / -1; text-align: center; padding: 36px 20px; color: var(--text-secondary); font-weight: 600;">
+              Nenhuma unidade ativa cadastrada no momento.
+            </div>
+          `;
         }
 
         // 2. Sincroniza Barbeiros
@@ -2693,11 +2726,17 @@
             image: b.image_url
           }));
           filterBarbersBySelectedUnit();
+        } else {
+          ALL_BARBERS = [];
+          BARBERS.length = 0;
+          TOTAL_BARBERS = 0;
+          initBarbersDOM();
+          hudBarberName.textContent = 'Nenhum barbeiro ativo';
+          hudBarberBio.textContent = 'Cadastre um barbeiro ativo no painel administrativo.';
         }
 
         // 3. Sincroniza Serviços
         if (data.services && data.services.length) {
-          const sList = document.getElementById('servicesList');
           sList.innerHTML = data.services.map((s, idx) => `
             <div class="service-item ${idx === 0 ? 'active' : ''}" data-id="${s.id}" data-service="${s.name}" data-price="${Number(s.price)}" data-duration="${Number(s.duration_min || 30)}">
               <div class="service-info">
@@ -2729,15 +2768,20 @@
               goToStep(4);
             });
           });
+        } else if (sList) {
+          sList.innerHTML = `
+            <div style="text-align: center; padding: 32px 16px; color: var(--text-secondary); font-weight: 600;">
+              Nenhum serviço ativo disponível no momento.
+            </div>
+          `;
         }
 
         // 4. Sincroniza Horários (Time Slots)
         if (data.timeSlots && data.timeSlots.length) {
           const morningSlots = data.timeSlots.filter((t) => Number(t.slot_time.split(':')[0]) < 13);
           const afternoonSlots = data.timeSlots.filter((t) => Number(t.slot_time.split(':')[0]) >= 13);
-          const container = document.getElementById('timePeriodsContainer');
-          if (container) {
-            container.innerHTML = `
+          if (timeContainer) {
+            timeContainer.innerHTML = `
               <div>
                 <div class="period-label">Manhã</div>
                 <div class="time-grid">
@@ -2753,6 +2797,12 @@
             `;
             bindTimePillsEvents();
           }
+        } else if (timeContainer) {
+          timeContainer.innerHTML = `
+            <div style="text-align: center; padding: 24px 12px; color: var(--text-secondary); font-weight: 600;">
+              Nenhum horário de atendimento ativo no momento.
+            </div>
+          `;
         }
 
         await initFullMonthCalendar();
@@ -2785,12 +2835,33 @@
           }
         }
       } catch (err) {
+        const errDetail = String(err?.message || 'Falha ao conectar com o servidor.').replace(/[<>&"]/g, '');
+        if (nbSelector) {
+          nbSelector.innerHTML = `<button type="button" class="neighborhood-pill active" data-bairro="all">Indisponível</button>`;
+        }
         unitsGrid.innerHTML = `
           <div style="grid-column: 1 / -1; text-align: center; padding: 36px 20px; color: #c93b2b; font-weight: 700;">
-            Não foi possível conectar ao servidor da barbearia.<br/>
-            <button type="button" onclick="syncFromBackend()" style="margin-top:12px;padding:9px 16px;border-radius:10px;border:none;background:var(--text-primary);color:#fff;font-weight:700;cursor:pointer;">Tentar novamente</button>
+            Não foi possível carregar as informações da barbearia.<br/>
+            <span style="display:block;margin-top:6px;font-size:12.5px;font-weight:500;color:var(--text-secondary);">${errDetail}</span>
+            <button type="button" onclick="syncFromBackend()" style="margin-top:12px;padding:10px 18px;border-radius:10px;border:none;background:var(--text-primary);color:#fff;font-weight:700;cursor:pointer;min-height:44px;">Tentar novamente</button>
           </div>
         `;
+        if (sList) {
+          sList.innerHTML = `
+            <div style="text-align: center; padding: 32px 16px; color: #c93b2b; font-weight: 700;">
+              Não foi possível carregar os serviços.<br/>
+              <button type="button" onclick="syncFromBackend()" style="margin-top:10px;padding:9px 16px;border-radius:10px;border:none;background:var(--text-primary);color:#fff;font-weight:700;cursor:pointer;min-height:44px;">Recarregar</button>
+            </div>
+          `;
+        }
+        if (timeContainer) {
+          timeContainer.innerHTML = `
+            <div style="text-align: center; padding: 24px 12px; color: #c93b2b; font-weight: 700;">
+              Não foi possível carregar os horários.<br/>
+              <button type="button" onclick="syncFromBackend()" style="margin-top:10px;padding:9px 16px;border-radius:10px;border:none;background:var(--text-primary);color:#fff;font-weight:700;cursor:pointer;min-height:44px;">Recarregar</button>
+            </div>
+          `;
+        }
       }
     }
 
@@ -2845,7 +2916,6 @@
 
     // Inicialização
     initBarbersDOM();
-    initFullMonthCalendar();
     updateSummaryBox();
     syncFromBackend();
     requestAnimationFrame(renderBarberLoop);

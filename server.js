@@ -175,18 +175,57 @@ app.get('/b/:slug', (req, res) => {
 
 app.use(express.static(path.join(__dirname), { index: 'index.html' }));
 
+const dbConnectionString =
+  process.env.DATABASE_URL ||
+  process.env.POSTGRES_URL ||
+  process.env.DATABASE_URL_UNPOOLED ||
+  process.env.POSTGRES_URL_NON_POOLING;
+
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
+  connectionString: dbConnectionString,
   ssl: { rejectUnauthorized: false }
 });
 
 let dbInitialized = false;
+let initDbPromise = null;
 
 async function initDB() {
   if (dbInitialized) return;
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
+  if (initDbPromise) return initDbPromise;
+
+  initDbPromise = (async () => {
+    if (!dbConnectionString) {
+      throw new Error('Variável DATABASE_URL / POSTGRES_URL não configurada no ambiente.');
+    }
+
+    // Fast-path para cold starts serverless quando o schema e constraint já estão prontos
+    const readyRes = await pool.query(`
+      SELECT
+        to_regclass('public.units') IS NOT NULL AS has_units,
+        to_regclass('public.barbers') IS NOT NULL AS has_barbers,
+        to_regclass('public.services') IS NOT NULL AS has_services,
+        to_regclass('public.time_slots') IS NOT NULL AS has_slots,
+        to_regclass('public.appointments') IS NOT NULL AS has_appts,
+        to_regclass('public.financial_entries') IS NOT NULL AS has_fin,
+        to_regclass('public.barber_blocks') IS NOT NULL AS has_blocks,
+        to_regclass('public.shop_settings') IS NOT NULL AS has_settings,
+        to_regclass('public.push_subscriptions') IS NOT NULL AS has_push,
+        EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'appointments_status_check') AS has_status_chk
+    `);
+    const r = readyRes.rows[0] || {};
+    const schemaReady =
+      r.has_units && r.has_barbers && r.has_services && r.has_slots &&
+      r.has_appts && r.has_fin && r.has_blocks && r.has_settings &&
+      r.has_push && r.has_status_chk;
+    if (schemaReady && String(process.env.SEED_DEMO).toLowerCase() !== 'true') {
+      dbInitialized = true;
+      return;
+    }
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('SELECT pg_advisory_xact_lock(748291045);');
 
     await client.query(`
       CREATE TABLE IF NOT EXISTS units (
@@ -273,6 +312,17 @@ async function initDB() {
       );
     `);
 
+    // Padroniza valores legados de status antes de recriar índice e constraint
+    await client.query(`
+      UPDATE appointments
+      SET status = CASE
+        WHEN LOWER(TRIM(COALESCE(status, ''))) IN ('cancelado', 'canceled', 'cancelled') THEN 'cancelled'
+        WHEN LOWER(TRIM(COALESCE(status, ''))) IN ('concluido', 'concluído', 'completed', 'finalizado') THEN 'completed'
+        ELSE 'confirmed'
+      END
+      WHERE status IS NULL OR status NOT IN ('confirmed', 'completed', 'cancelled');
+    `);
+
     // Remove eventuais duplicatas antigas antes de criar o índice único parcial
     await client.query(`
       DELETE FROM appointments a
@@ -281,14 +331,37 @@ async function initDB() {
         AND a.barber_id = b.barber_id
         AND a.appointment_date = b.appointment_date
         AND a.appointment_time = b.appointment_time
-        AND a.status NOT IN ('cancelled', 'Cancelado')
-        AND b.status NOT IN ('cancelled', 'Cancelado');
+        AND a.status <> 'cancelled'
+        AND b.status <> 'cancelled';
     `);
+
+    const idxRes = await client.query(`
+      SELECT indexdef
+      FROM pg_indexes
+      WHERE tablename = 'appointments'
+        AND indexname = 'idx_appointments_unique_active_slot'
+    `);
+    if (idxRes.rows[0] && /Cancelado/i.test(idxRes.rows[0].indexdef || '')) {
+      await client.query(`DROP INDEX IF EXISTS idx_appointments_unique_active_slot;`);
+    }
 
     await client.query(`
       CREATE UNIQUE INDEX IF NOT EXISTS idx_appointments_unique_active_slot
       ON appointments (barber_id, appointment_date, appointment_time)
-      WHERE status NOT IN ('cancelled', 'Cancelado');
+      WHERE status <> 'cancelled';
+    `);
+
+    await client.query(`
+      DO $$
+      BEGIN
+        IF NOT EXISTS (
+          SELECT 1 FROM pg_constraint WHERE conname = 'appointments_status_check'
+        ) THEN
+          ALTER TABLE appointments
+            ADD CONSTRAINT appointments_status_check
+            CHECK (status IN ('confirmed', 'completed', 'cancelled'));
+        END IF;
+      END $$;
     `);
 
     await client.query(`
@@ -510,12 +583,18 @@ async function initDB() {
     await client.query('COMMIT');
     dbInitialized = true;
   } catch (err) {
-    await client.query('ROLLBACK');
+    await client.query('ROLLBACK').catch(() => {});
     console.error('Database initialization error:', err);
     throw err;
   } finally {
     client.release();
   }
+  })().catch((err) => {
+    initDbPromise = null;
+    throw err;
+  });
+
+  return initDbPromise;
 }
 
 // Middleware to ensure DB is initialized
@@ -745,6 +824,15 @@ app.get('/api/public/bootstrap', async (req, res) => {
   }
 });
 
+function normalizeAppointmentStatus(raw) {
+  if (raw === undefined || raw === null || String(raw).trim() === '') return 'confirmed';
+  const normalized = String(raw).trim().toLowerCase();
+  if (['confirmed', 'agendado', 'pendente'].includes(normalized)) return 'confirmed';
+  if (['completed', 'concluido', 'concluído', 'finalizado'].includes(normalized)) return 'completed';
+  if (['cancelled', 'canceled', 'cancelado'].includes(normalized)) return 'cancelled';
+  return null;
+}
+
 function timeStrToMinutes(timeStr) {
   if (!timeStr || typeof timeStr !== 'string') return null;
   const parts = timeStr.trim().split(':').map(Number);
@@ -798,7 +886,7 @@ async function checkAppointmentConflict({ barber_id, appointment_date, appointme
     FROM appointments
     WHERE barber_id = $1
       AND appointment_date = $2
-      AND status NOT IN ('cancelled', 'Cancelado')
+      AND status <> 'cancelled'
   `;
   if (exclude_id) {
     params.push(exclude_id);
@@ -877,7 +965,7 @@ app.get('/api/public/occupied-slots', async (req, res) => {
       SELECT appointment_time, duration_min
       FROM appointments
       WHERE appointment_date = $1
-        AND status NOT IN ('cancelled', 'Cancelado')
+        AND status <> 'cancelled'
     `;
     if (barber_id) {
       params.push(barber_id);
@@ -1425,13 +1513,18 @@ app.post('/api/admin/appointments', async (req, res) => {
       price, commission_pct, payment_method, status, notes
     } = req.body;
 
+    const normalizedStatus = normalizeAppointmentStatus(status);
+    if (!normalizedStatus) {
+      return res.status(400).json({ error: 'Status inválido. Valores aceitos: confirmed, completed ou cancelled.' });
+    }
+
     let dur = Number(duration_min || 30);
     if (!duration_min && service_id) {
       const sRes = await pool.query('SELECT duration_min FROM services WHERE id = $1', [service_id]);
       if (sRes.rows[0]) dur = Number(sRes.rows[0].duration_min || 30);
     }
 
-    if ((status || 'confirmed') !== 'cancelled') {
+    if (normalizedStatus !== 'cancelled') {
       const conflict = await checkAppointmentConflict({
         barber_id,
         appointment_date,
@@ -1463,7 +1556,7 @@ app.post('/api/admin/appointments', async (req, res) => {
       client_name || 'Cliente', client_phone || '',
       appointment_date, appointment_time,
       dur, p, cPct, cAmt,
-      payment_method || 'PIX', status || 'confirmed', notes || ''
+      payment_method || 'PIX', normalizedStatus, notes || ''
     ]);
     res.json(result.rows[0]);
   } catch (err) {
@@ -1484,13 +1577,18 @@ app.put('/api/admin/appointments/:id', async (req, res) => {
       price, commission_pct, payment_method, status, notes
     } = req.body;
 
+    const normalizedStatus = normalizeAppointmentStatus(status);
+    if (!normalizedStatus) {
+      return res.status(400).json({ error: 'Status inválido. Valores aceitos: confirmed, completed ou cancelled.' });
+    }
+
     let dur = Number(duration_min || 30);
     if (!duration_min && service_id) {
       const sRes = await pool.query('SELECT duration_min FROM services WHERE id = $1', [service_id]);
       if (sRes.rows[0]) dur = Number(sRes.rows[0].duration_min || 30);
     }
 
-    if ((status || 'confirmed') !== 'cancelled') {
+    if (normalizedStatus !== 'cancelled') {
       const conflict = await checkAppointmentConflict({
         barber_id,
         appointment_date,
@@ -1525,7 +1623,7 @@ app.put('/api/admin/appointments/:id', async (req, res) => {
       unit_id || null, unit_name, barber_id || null, barber_name,
       service_id || null, service_name, client_name, client_phone || '',
       appointment_date, appointment_time, dur,
-      p, cPct, cAmt, payment_method || 'PIX', status || 'confirmed', notes || '', id
+      p, cPct, cAmt, payment_method || 'PIX', normalizedStatus, notes || '', id
     ]);
     const updatedAppt = result.rows[0];
 
@@ -1606,20 +1704,24 @@ app.delete('/api/admin/push/unsubscribe', async (req, res) => {
 // =========================================================================
 app.get('/api/admin/financial-entries', async (req, res) => {
   try {
-    const { start_date, end_date, unit_id } = req.query;
+    const { start_date, end_date, unit_id, barber_id } = req.query;
     const params = [];
     const where = [];
     if (start_date) {
       params.push(start_date);
-      where.push(`f.entry_date >= $${params.length}`);
+      where.push(`f.entry_date >= $${params.length}::date`);
     }
     if (end_date) {
       params.push(end_date);
-      where.push(`f.entry_date <= $${params.length}`);
+      where.push(`f.entry_date <= $${params.length}::date`);
     }
     if (unit_id && unit_id !== 'all') {
       params.push(unit_id);
       where.push(`f.unit_id = $${params.length}`);
+    }
+    if (barber_id && barber_id !== 'all') {
+      params.push(barber_id);
+      where.push(`f.barber_id = $${params.length}`);
     }
     const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const result = await pool.query(`
@@ -1729,11 +1831,12 @@ app.get('/api/admin/reports', async (req, res) => {
     }
 
     const finParams = [...params];
+    const skipFinancialEntries = Boolean(service_id && service_id !== 'all');
     if (barber_id && barber_id !== 'all') {
       params.push(barber_id);
       apptWhere.push(`a.barber_id = $${params.length}`);
       finParams.push(barber_id);
-      finWhere.push(`(f.barber_id = $${finParams.length} OR f.barber_id IS NULL)`);
+      finWhere.push(`f.barber_id = $${finParams.length}`);
     }
     if (service_id && service_id !== 'all') {
       params.push(service_id);
@@ -1748,13 +1851,17 @@ app.get('/api/admin/reports', async (req, res) => {
     `, params);
 
     const finWhereSql = finWhere.length ? `WHERE ${finWhere.join(' AND ')}` : '';
-    const finRes = await pool.query(`
-      SELECT f.*, TO_CHAR(f.entry_date, 'YYYY-MM-DD') AS date_iso, u.name AS unit_name
-      FROM financial_entries f
-      LEFT JOIN units u ON f.unit_id = u.id
-      ${finWhereSql}
-      ORDER BY f.entry_date DESC
-    `, finParams);
+    const finRes = skipFinancialEntries
+      ? { rows: [] }
+      : await pool.query(`
+          SELECT f.*, TO_CHAR(f.entry_date, 'YYYY-MM-DD') AS date_iso,
+                 u.name AS unit_name, b.full_name AS barber_name
+          FROM financial_entries f
+          LEFT JOIN units u ON f.unit_id = u.id
+          LEFT JOIN barbers b ON f.barber_id = b.id
+          ${finWhereSql}
+          ORDER BY f.entry_date DESC, f.id DESC
+        `, finParams);
 
     const unitsRes = await pool.query(`
       SELECT u.*, b.full_name AS manager_name
@@ -1772,7 +1879,9 @@ app.get('/api/admin/reports', async (req, res) => {
     const appointments = appointmentsRes.rows;
     const completedAppointments = appointments.filter((a) => a.status === 'completed');
     const financialEntries = finRes.rows;
-    const units = unitsRes.rows;
+    const units = unit_id && unit_id !== 'all'
+      ? unitsRes.rows.filter((u) => Number(u.id) === Number(unit_id))
+      : unitsRes.rows;
     const barbers = barbersRes.rows;
 
     // Estatísticas por Unidade em centavos (apenas atendimentos concluídos entram no financeiro)
@@ -1965,4 +2074,5 @@ if (require.main === module) {
     });
 }
 
+app.initDB = initDB;
 module.exports = app;

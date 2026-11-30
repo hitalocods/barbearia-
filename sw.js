@@ -1,4 +1,4 @@
-const CACHE_NAME = 'barbearia-shell-v1';
+const CACHE_NAME = 'barbearia-shell-v2';
 const STATIC_SHELL = [
   '/',
   '/index.html',

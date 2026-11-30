@@ -1586,9 +1586,19 @@
     <section class="adm-tab-pane" id="tabFinanceiro">
       <div class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-label">Faturamento Bruto</div>
+          <div class="kpi-label">Receita de Serviços</div>
+          <div class="kpi-value" id="kpiServiceRevenue">R$ 0,00</div>
+          <div class="kpi-sub" id="kpiAppointmentsCount">0 atendimentos concluídos</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Receitas Extras</div>
+          <div class="kpi-value" id="kpiExtraIncome" style="color: var(--accent-green);">R$ 0,00</div>
+          <div class="kpi-sub">Produtos e entradas avulsas</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Faturamento Bruto Total</div>
           <div class="kpi-value" id="kpiGrossTotal">R$ 0,00</div>
-          <div class="kpi-sub" id="kpiAppointmentsCount">0 atendimentos + receitas extras</div>
+          <div class="kpi-sub">Serviços + receitas extras</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Comissões dos Barbeiros</div>
@@ -1608,7 +1618,7 @@
         <div class="kpi-card">
           <div class="kpi-label">Lucro Líquido (Caixa)</div>
           <div class="kpi-value" id="kpiNetProfit" style="color: var(--accent-green);">R$ 0,00</div>
-          <div class="kpi-sub">Saldo livre da barbearia</div>
+          <div class="kpi-sub">Bruto total − comissões − bônus − despesas</div>
         </div>
       </div>
 
@@ -2292,9 +2302,10 @@
 
     function applyReportDataToDOM(data) {
       lastReportData = data;
+      document.getElementById('kpiServiceRevenue').textContent = fmtBRL(data.summary.service_revenue);
+      document.getElementById('kpiAppointmentsCount').textContent = `${data.summary.appointments_count} atendimentos concluídos`;
+      document.getElementById('kpiExtraIncome').textContent = fmtBRL(data.summary.extra_income);
       document.getElementById('kpiGrossTotal').textContent = fmtBRL(data.summary.gross_total);
-      document.getElementById('kpiAppointmentsCount').textContent =
-        `${data.summary.appointments_count} atendimentos (${fmtBRL(data.summary.service_revenue)}) + extras (${fmtBRL(data.summary.extra_income)})`;
       document.getElementById('kpiBarberCommissions').textContent = fmtBRL(data.summary.barber_commissions);
       document.getElementById('kpiManagerBonuses').textContent = fmtBRL(data.summary.manager_bonuses);
       document.getElementById('kpiExpenses').textContent = fmtBRL(data.summary.expenses);
@@ -2739,7 +2750,7 @@
           </td>
           <td><strong>${f.category}</strong></td>
           <td>${f.description}</td>
-          <td>${f.unit_name || 'Geral'}</td>
+          <td>${f.unit_name || 'Geral'}${f.barber_name ? ` · <small style="color:var(--text-secondary);">${f.barber_name}</small>` : ''}</td>
           <td>${f.payment_method}</td>
           <td style="font-weight:800;color:${f.entry_type === 'income' ? 'var(--accent-green)' : 'var(--accent-red)'};">
             ${f.entry_type === 'income' ? '+' : '-'} ${fmtBRL(f.amount)}
@@ -3135,6 +3146,13 @@
             </select>
           </div>
           <div class="form-group">
+            <label>Barbeiro (opcional)</label>
+            <select id="mFinBarber">
+              <option value="">Geral da Unidade</option>
+              ${stateBarbers.map((b) => `<option value="${b.id}" ${f && Number(f.barber_id) === Number(b.id) ? 'selected' : ''}>${b.short_name} — ${b.full_name}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group">
             <label>Forma de Pagamento</label>
             <select id="mFinPay">
               ${['PIX', 'Dinheiro', 'Cartão', 'Boleto'].map((p) => `<option value="${p}" ${f && f.payment_method === p ? 'selected' : ''}>${p}</option>`).join('')}
@@ -3142,6 +3160,7 @@
           </div>
         `,
         async () => {
+          const finBarberVal = document.getElementById('mFinBarber').value;
           const finPayload = {
             entry_type: document.getElementById('mFinType').value,
             category: document.getElementById('mFinCategory').value,
@@ -3149,6 +3168,7 @@
             amount: Number(document.getElementById('mFinAmount').value),
             entry_date: document.getElementById('mFinDate').value,
             unit_id: Number(document.getElementById('mFinUnit').value),
+            barber_id: finBarberVal ? Number(finBarberVal) : null,
             payment_method: document.getElementById('mFinPay').value
           };
           const res = await apiFetch(f ? `/api/admin/financial-entries/${f.id}` : '/api/admin/financial-entries', {
@@ -3587,7 +3607,7 @@
       }
 
       const d = lastReportData || {
-        summary: { appointments_count: 0, gross_total: 0, barber_commissions: 0, manager_bonuses: 0, expenses: 0, net_profit: 0 },
+        summary: { appointments_count: 0, service_revenue: 0, extra_income: 0, gross_total: 0, barber_commissions: 0, manager_bonuses: 0, expenses: 0, net_profit: 0 },
         unitStats: stateUnits.map((u) => ({
           unit_name: u.name,
           manager_name: u.manager_name || 'Gerente',
@@ -3635,9 +3655,11 @@
       // Resumo Geral
       doc.autoTable({
         startY: 32,
-        head: [['Atendimentos', 'Faturamento Bruto', 'Comissoes Barbeiros', 'Bonus Gerentes', 'Despesas', 'Lucro Liquido (Caixa)']],
+        head: [['Atend.', 'Receita Servicos', 'Receitas Extras', 'Bruto Total', 'Comissoes Barbeiros', 'Bonus Gerentes', 'Despesas', 'Lucro Liquido (Caixa)']],
         body: [[
           String(d.summary.appointments_count),
+          fmtBRL(d.summary.service_revenue),
+          fmtBRL(d.summary.extra_income),
           fmtBRL(d.summary.gross_total),
           fmtBRL(d.summary.barber_commissions),
           fmtBRL(d.summary.manager_bonuses),
@@ -3645,7 +3667,7 @@
           fmtBRL(d.summary.net_profit)
         ]],
         theme: 'grid',
-        styles: { fontSize: 10, cellPadding: 4 },
+        styles: { fontSize: 9.5, cellPadding: 3.5 },
         headStyles: { fillColor: [20, 20, 19], textColor: [255, 255, 255] }
       });
 
@@ -3656,11 +3678,13 @@
 
       doc.autoTable({
         startY: doc.lastAutoTable.finalY + 12,
-        head: [['Unidade', 'Barbeiro Gerente', 'Atend.', 'Receita Bruta', 'Comissoes', 'Bonus Gerente', 'Despesas', 'Lucro Liquido']],
+        head: [['Unidade', 'Barbeiro Gerente', 'Atend.', 'Receita Servicos', 'Receitas Extras', 'Bruto Total', 'Comissoes', 'Bonus Gerente', 'Despesas', 'Lucro Liquido']],
         body: d.unitStats.map((u) => [
           u.unit_name,
           `${u.manager_name} (${u.manager_bonus_pct}%)`,
           String(u.appointments_count),
+          fmtBRL(u.gross_service_revenue),
+          fmtBRL(u.extra_income),
           fmtBRL(Number(u.gross_service_revenue || 0) + Number(u.extra_income || 0)),
           fmtBRL(u.barber_commissions),
           fmtBRL(u.manager_bonus_amount),
@@ -3668,7 +3692,7 @@
           fmtBRL(u.net_profit)
         ]),
         theme: 'striped',
-        styles: { fontSize: 9.5, cellPadding: 3.2 },
+        styles: { fontSize: 9, cellPadding: 3 },
         headStyles: { fillColor: [22, 121, 75] }
       });
 
