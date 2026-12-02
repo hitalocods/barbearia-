@@ -1,7 +1,8 @@
-const CACHE_NAME = 'barbearia-shell-v3';
+const CACHE_NAME = 'barbearia-shell-v4';
 const STATIC_SHELL = [
   '/',
   '/index.html',
+  '/comprovante.html',
   '/login.html',
   '/assets/icons/icon-192.png',
   '/assets/icons/icon-512.png',

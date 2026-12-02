@@ -13,6 +13,8 @@
     { "source": "/admin.html", "destination": "/api/index.js" },
     { "source": "/login", "destination": "/api/index.js" },
     { "source": "/login.html", "destination": "/api/index.js" },
+    { "source": "/comprovante", "destination": "/api/index.js" },
+    { "source": "/comprovante.html", "destination": "/api/index.js" },
     { "source": "/b/(.*)", "destination": "/api/index.js" }
   ]
 }

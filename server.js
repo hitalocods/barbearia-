@@ -179,6 +179,27 @@ app.get('/api/auth/me', (req, res) => {
   res.json({ authenticated: true });
 });
 
+function createReceiptToken(appointmentId) {
+  return crypto
+    .createHmac('sha256', getAuthSecret())
+    .update(`receipt:${String(appointmentId)}`)
+    .digest('hex')
+    .slice(0, 24);
+}
+
+function verifyReceiptToken(appointmentId, token) {
+  if (!appointmentId || !token || typeof token !== 'string') return false;
+  const expected = createReceiptToken(appointmentId);
+  const tokBuf = Buffer.from(String(token));
+  const expBuf = Buffer.from(expected);
+  if (tokBuf.length !== expBuf.length) return false;
+  return crypto.timingSafeEqual(tokBuf, expBuf);
+}
+
+app.get(['/comprovante', '/comprovante.html'], (req, res) => {
+  res.sendFile(path.join(__dirname, 'comprovante.html'));
+});
+
 app.get('/b/:slug', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
@@ -1076,11 +1097,52 @@ app.post('/api/public/appointments', async (req, res) => {
     const newAppt = inserted.rows[0];
     await dispatchAppointmentPushNotification('new', newAppt).catch(() => {});
 
-    res.json({ appointment: newAppt });
+    const receipt_token = createReceiptToken(newAppt.id);
+    const receipt_url = `/comprovante?id=${newAppt.id}&t=${receipt_token}`;
+
+    res.json({ appointment: newAppt, receipt_token, receipt_url });
   } catch (err) {
     if (err.code === '23505') {
       return res.status(409).json({ error: 'Este horário acabou de ser ocupado. Por favor, escolha outro horário.' });
     }
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/public/receipt/:id', async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const token = req.query.t;
+    if (!Number.isInteger(id) || id <= 0 || !verifyReceiptToken(id, token)) {
+      return res.status(403).json({ error: 'Link de comprovante inválido ou não autorizado.' });
+    }
+
+    const [apptRes, settingsRes] = await Promise.all([
+      pool.query(`
+        SELECT a.id, a.unit_id, a.unit_name, a.barber_id, a.barber_name,
+               a.service_id, a.service_name, a.client_name,
+               TO_CHAR(a.appointment_date, 'YYYY-MM-DD') AS date_iso,
+               a.appointment_time, a.duration_min, a.price, a.payment_method, a.status,
+               u.address AS unit_address,
+               b.image_url AS barber_image,
+               b.phone AS barber_phone
+        FROM appointments a
+        LEFT JOIN units u ON a.unit_id = u.id
+        LEFT JOIN barbers b ON a.barber_id = b.id
+        WHERE a.id = $1
+      `, [id]),
+      pool.query('SELECT name, logo_url, whatsapp, instagram, address, accent_color FROM shop_settings WHERE id = 1')
+    ]);
+
+    if (!apptRes.rows[0]) {
+      return res.status(404).json({ error: 'Agendamento não encontrado.' });
+    }
+
+    res.json({
+      appointment: apptRes.rows[0],
+      settings: settingsRes.rows[0] || null
+    });
+  } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });

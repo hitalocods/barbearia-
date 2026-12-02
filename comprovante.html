@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Comprovante de Agendamento</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#16794b" />
+  <link rel="apple-touch-icon" href="/assets/icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #f3f2ee;
+      --bg-card: #ffffff;
+      --bg-subtle: #e8e6df;
+      --text-primary: #141413;
+      --text-secondary: #575652;
+      --text-muted: #8a8882;
+      --accent-green: #16794b;
+      --accent-red: #c93b2b;
+      --border-light: rgba(20, 20, 19, 0.08);
+      --border-strong: rgba(20, 20, 19, 0.16);
+      --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: var(--font-main);
+      -webkit-font-smoothing: antialiased;
+      -webkit-text-size-adjust: 100%;
+      touch-action: manipulation;
+      overflow-x: hidden;
+    }
+
+    body {
+      padding: calc(16px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+    }
+
+    .receipt-shell {
+      width: 100%;
+      max-width: 460px;
+      margin: 0 auto;
+    }
+
+    .receipt-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding: 4px 2px;
+    }
+
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+
+    .brand-logo img {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      object-fit: cover;
+      display: none;
+    }
+
+    .brand-logo span {
+      font-weight: 400;
+      color: var(--text-secondary);
+      margin-left: 3px;
+    }
+
+    .topbar-new-link {
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      padding: 8px 13px;
+      border-radius: 99px;
+      min-height: 38px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .receipt-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 22px;
+      padding: 22px 20px;
+      box-shadow: 0 14px 36px rgba(20, 20, 19, 0.08);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .receipt-hero {
+      text-align: center;
+      padding-bottom: 18px;
+      border-bottom: 1.5px dashed var(--border-strong);
+      margin-bottom: 16px;
+    }
+
+    .receipt-check {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: rgba(22, 121, 75, 0.12);
+      color: var(--accent-green);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .receipt-check.cancelled {
+      background: rgba(201, 59, 43, 0.12);
+      color: var(--accent-red);
+    }
+
+    .receipt-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .receipt-sub {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    .receipt-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .protocol-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      background: var(--bg-page);
+      padding: 5px 11px;
+      border-radius: 99px;
+      border: 1px solid var(--border-light);
+    }
+
+    .status-badge {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 99px;
+    }
+
+    .status-badge.confirmed {
+      background: rgba(22, 121, 75, 0.12);
+      color: var(--accent-green);
+    }
+
+    .status-badge.completed {
+      background: var(--accent-green);
+      color: #ffffff;
+    }
+
+    .status-badge.cancelled {
+      background: rgba(201, 59, 43, 0.12);
+      color: var(--accent-red);
+    }
+
+    .barber-strip {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--bg-page);
+      border: 1px solid var(--border-light);
+      border-radius: 15px;
+      padding: 11px 12px;
+      margin-bottom: 14px;
+    }
+
+    .barber-strip__img {
+      width: 50px;
+      height: 50px;
+      border-radius: 12px;
+      object-fit: cover;
+      object-position: top center;
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      flex-shrink: 0;
+    }
+
+    .barber-strip__label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .barber-strip__name {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-top: 2px;
+    }
+
+    .receipt-rows {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .receipt-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border-light);
+      font-size: 13px;
+    }
+
+    .receipt-row span:first-child {
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .receipt-row strong {
+      text-align: right;
+      color: var(--text-primary);
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .receipt-address-note {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .receipt-total {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 15px 0 6px;
+      font-size: 19px;
+      font-weight: 800;
+    }
+
+    .receipt-total strong {
+      color: var(--accent-green);
+      font-size: 21px;
+    }
+
+    .receipt-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 14px;
+    }
+
+    .btn-wa {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 46px;
+      padding: 12px 16px;
+      border-radius: 13px;
+      background: var(--accent-green);
+      color: #ffffff;
+      font-family: var(--font-main);
+      font-size: 14px;
+      font-weight: 800;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 44px;
+      padding: 11px 16px;
+      border-radius: 13px;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      font-family: var(--font-main);
+      font-size: 13.5px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .btn-primary-dark {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 44px;
+      padding: 11px 16px;
+      border-radius: 13px;
+      background: var(--text-primary);
+      color: #ffffff;
+      border: none;
+      font-family: var(--font-main);
+      font-size: 13.5px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .receipt-sync-note {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 12px;
+      line-height: 1.45;
+    }
+
+    .receipt-error-box {
+      text-align: center;
+      padding: 24px 12px;
+    }
+
+    .receipt-error-box h2 {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--accent-red);
+      margin-bottom: 8px;
+    }
+
+    .receipt-error-box p {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      margin-bottom: 18px;
+      line-height: 1.5;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+
+      .receipt-topbar,
+      .receipt-actions,
+      .receipt-sync-note {
+        display: none !important;
+      }
+
+      .receipt-card {
+        box-shadow: none;
+        border: 1px solid #cccccc;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="receipt-shell">
+    <header class="receipt-topbar">
+      <a href="/" class="brand-logo" id="receiptBrandLink">
+        <img id="receiptBrandLogo" src="" alt="Logo" />
+        <div id="receiptBrandTitle">Studio<span>Barbearia</span></div>
+      </a>
+      <a href="/" class="topbar-new-link">+ Novo agendamento</a>
+    </header>
+
+    <main class="receipt-card" id="receiptCard">
+      <div style="text-align:center;padding:34px 12px;color:var(--text-secondary);font-weight:600;" id="receiptLoadingState">
+        Carregando comprovante atualizado...
+      </div>
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+
+    const API_BASE = (
+      window.location.protocol === 'file:' ||
+      ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && window.location.port !== '3000')
+    ) ? 'http://localhost:3000' : '';
+
+    function normalizeWhatsAppDigits(rawPhone) {
+      const digits = String(rawPhone || '').replace(/\D/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('55') && digits.length >= 12) return digits;
+      return `55${digits}`;
+    }
+
+    function normalizeImgPath(imgUrl, fallback) {
+      const val = String(imgUrl || '').trim();
+      if (!val) return fallback;
+      if (val.startsWith('/') || val.startsWith('http://') || val.startsWith('https://')) return val;
+      return '/' + val;
+    }
+
+    function formatIsoBR(isoDate) {
+      const clean = String(isoDate || '').slice(0, 10);
+      if (!clean.includes('-')) return clean;
+      const [y, m, d] = clean.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function fmtBRL(val) {
+      return `R$ ${Number(val || 0).toFixed(2).replace('.', ',')}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function applyShopSettings(s) {
+      if (!s) return;
+      if (s.name) {
+        document.title = `Comprovante · ${s.name}`;
+        const parts = s.name.trim().split(' ');
+        const first = parts[0] || s.name;
+        const rest = parts.slice(1).join(' ');
+        const titleEl = document.getElementById('receiptBrandTitle');
+        if (titleEl) {
+          titleEl.innerHTML = rest ? `${escapeHtml(first)}<span>${escapeHtml(rest)}</span>` : escapeHtml(first);
+        }
+      }
+      if (s.logo_url) {
+        const logoImg = document.getElementById('receiptBrandLogo');
+        if (logoImg) {
+          logoImg.src = normalizeImgPath(s.logo_url, '');
+          logoImg.style.display = 'block';
+        }
+      }
+      if (s.accent_color) {
+        document.documentElement.style.setProperty('--accent-green', s.accent_color);
+      }
+    }
+
+    function renderReceipt(appt, settings) {
+      applyShopSettings(settings);
+      const card = document.getElementById('receiptCard');
+      const status = String(appt.status || 'confirmed').toLowerCase();
+
+      const statusMeta = {
+        confirmed: { label: 'Agendado', icon: '✓', title: 'Agendamento Confirmado', sub: 'Seu horário está reservado na agenda da barbearia.' },
+        completed: { label: 'Concluído ✓', icon: '✓', title: 'Atendimento Concluído', sub: 'Obrigado pela preferência! Esperamos vê-lo em breve.' },
+        cancelled: { label: 'Cancelado', icon: '✕', title: 'Agendamento Cancelado', sub: 'Este horário foi cancelado e não está mais reservado.' }
+      };
+      const meta = statusMeta[status] || statusMeta.confirmed;
+      const proto = `#${String(appt.id || 0).padStart(6, '0')}`;
+      const dateStr = formatIsoBR(appt.date_iso || appt.appointment_date);
+      const barberImg = normalizeImgPath(appt.barber_image, '/assets/barbers/barber-1.png');
+      const durText = appt.duration_min ? ` (${appt.duration_min} min)` : '';
+
+      const targetPhone = normalizeWhatsAppDigits(appt.barber_phone || settings?.whatsapp || '');
+      const receiptUrl = window.location.href;
+      const waMsg = `Olá! Segue meu comprovante de agendamento (${proto}):\n` +
+        `• *Cliente:* ${appt.client_name}\n` +
+        `• *Serviço:* ${appt.service_name} (${fmtBRL(appt.price)})\n` +
+        `• *Barbeiro:* ${appt.barber_name}\n` +
+        `• *Unidade:* ${appt.unit_name}\n` +
+        `• *Data e Hora:* ${dateStr} às ${appt.appointment_time}\n` +
+        `• *Pagamento:* ${appt.payment_method || 'PIX'}\n` +
+        `• *Comprovante:* ${receiptUrl}`;
+      const waUrl = targetPhone
+        ? `https://wa.me/${targetPhone}?text=${encodeURIComponent(waMsg)}`
+        : `https://wa.me/?text=${encodeURIComponent(waMsg)}`;
+
+      card.innerHTML = `
+        <div class="receipt-hero">
+          <div class="receipt-check ${status === 'cancelled' ? 'cancelled' : ''}">${meta.icon}</div>
+          <h1 class="receipt-title">${meta.title}</h1>
+          <p class="receipt-sub">${meta.sub}</p>
+          <div class="receipt-meta-row">
+            <span class="protocol-pill">Protocolo ${proto}</span>
+            <span class="status-badge ${status}" id="receiptStatusBadge">${meta.label}</span>
+          </div>
+        </div>
+
+        <div class="barber-strip">
+          <img class="barber-strip__img" src="${escapeHtml(barberImg)}" alt="${escapeHtml(appt.barber_name)}" />
+          <div>
+            <div class="barber-strip__label">Barbeiro Selecionado</div>
+            <div class="barber-strip__name">${escapeHtml(appt.barber_name)}</div>
+          </div>
+        </div>
+
+        <div class="receipt-rows">
+          <div class="receipt-row">
+            <span>Barbearia</span>
+            <strong>
+              ${escapeHtml(appt.unit_name)}
+              ${appt.unit_address ? `<span class="receipt-address-note">${escapeHtml(appt.unit_address)}</span>` : ''}
+            </strong>
+          </div>
+          <div class="receipt-row">
+            <span>Serviço</span>
+            <strong>${escapeHtml(appt.service_name)}${escapeHtml(durText)}</strong>
+          </div>
+          <div class="receipt-row">
+            <span>Data</span>
+            <strong>${escapeHtml(dateStr)}</strong>
+          </div>
+          <div class="receipt-row">
+            <span>Horário</span>
+            <strong>${escapeHtml(appt.appointment_time)}</strong>
+          </div>
+          <div class="receipt-row">
+            <span>Cliente</span>
+            <strong>${escapeHtml(appt.client_name)}</strong>
+          </div>
+          <div class="receipt-row">
+            <span>Pagamento</span>
+            <strong>${escapeHtml(appt.payment_method || 'PIX')}</strong>
+          </div>
+        </div>
+
+        <div class="receipt-total">
+          <span>Valor total</span>
+          <strong>${fmtBRL(appt.price)}</strong>
+        </div>
+
+        <div class="receipt-actions">
+          <a href="${waUrl}" target="_blank" rel="noopener" class="btn-wa" id="receiptWhatsappBtn">
+            <span>💬 Confirmar via WhatsApp</span>
+            <span>↗</span>
+          </a>
+          <button type="button" class="btn-secondary" id="receiptPrintBtn" onclick="window.print()">
+            <span>📄 Salvar / Imprimir Comprovante</span>
+          </button>
+          <a href="/" class="btn-primary-dark">
+            <span>📅 Fazer Novo Agendamento</span>
+          </a>
+        </div>
+
+        <p class="receipt-sync-note">
+          Este comprovante é atualizado em tempo real conforme a agenda da barbearia. Guarde este link para consultar seu horário.
+        </p>
+      `;
+    }
+
+    function renderReceiptError(message) {
+      const card = document.getElementById('receiptCard');
+      card.innerHTML = `
+        <div class="receipt-error-box">
+          <h2>Comprovante não encontrado</h2>
+          <p>${escapeHtml(message || 'Não foi possível localizar os dados deste agendamento.')}</p>
+          <a href="/" class="btn-primary-dark">← Voltar para o agendamento</a>
+        </div>
+      `;
+    }
+
+    async function initReceiptPage() {
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get('id');
+      const token = params.get('t');
+
+      // Preview imediato do agendamento recém-criado enquanto sincroniza ao vivo com o servidor
+      let hasPreview = false;
+      try {
+        const cachedRaw = sessionStorage.getItem('barbearia_last_receipt');
+        if (cachedRaw) {
+          const cached = JSON.parse(cachedRaw);
+          if (cached && cached.appointment && String(cached.appointment.id) === String(id)) {
+            renderReceipt(cached.appointment, cached.settings || null);
+            hasPreview = true;
+          }
+        }
+      } catch (_) {}
+
+      if (!id || !token) {
+        if (!hasPreview) {
+          renderReceiptError('Link do comprovante incompleto. Verifique o endereço ou realize um novo agendamento.');
+        }
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/api/public/receipt/${encodeURIComponent(id)}?t=${encodeURIComponent(token)}`);
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          if (!hasPreview) {
+            renderReceiptError(errBody.error || 'Link inválido ou agendamento não encontrado.');
+          }
+          return;
+        }
+        const data = await res.json();
+        if (data && data.appointment) {
+          renderReceipt(data.appointment, data.settings || null);
+        } else if (!hasPreview) {
+          renderReceiptError('Agendamento não encontrado.');
+        }
+      } catch (_) {
+        if (!hasPreview) {
+          renderReceiptError('Não foi possível conectar ao servidor para carregar o comprovante.');
+        }
+      }
+    }
+
+    initReceiptPage();
+  </script>
+</body>
+
+</html>
